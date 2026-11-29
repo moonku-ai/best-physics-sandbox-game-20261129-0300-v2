@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>RUNTUH! — Physics Sandbox</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141b2e; --panel2:#1a2340; --line:#2b3757;
+    --text:#e7eaf6; --muted:#94a3b8; --primary:#7c3aed; --primary2:#a78bfa;
+    --accent:#ec4899; --gold:#fbbf24; --green:#34d399; --red:#ef4444; --steel:#8fa3b8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overflow:hidden; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-user-select:none; user-select:none;}
+  #app{display:flex; flex-direction:column; height:100%;}
+  /* ---------- top bar ---------- */
+  #topbar{display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--panel);
+    border-bottom:1px solid var(--line); flex:0 0 auto; flex-wrap:wrap;}
+  #logo{font-weight:800; font-size:20px; letter-spacing:.5px; white-space:nowrap;}
+  #logo b{color:var(--accent);}
+  #logo span{color:var(--primary2);}
+  .mode-tabs{display:flex; gap:6px;}
+  .mode-tabs button, .tbtn{cursor:pointer; border:1px solid var(--line); background:var(--panel2);
+    color:var(--text); padding:7px 12px; border-radius:9px; font-size:13px; font-weight:600;}
+  .mode-tabs button.active{background:var(--primary); border-color:var(--primary); color:#fff;}
+  .mode-tabs button:hover, .tbtn:hover{border-color:var(--primary2);}
+  #hud-stats{display:flex; gap:14px; margin-left:auto; font-size:13px; align-items:center; flex-wrap:wrap;}
+  #hud-stats .stat b{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; color:var(--gold);}
+  #hud-stats .stat small{color:var(--muted); display:block; font-size:10px; letter-spacing:.6px; text-transform:uppercase;}
+  .tbtn{padding:6px 10px;}
+  .tbtn.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+  /* ---------- main row ---------- */
+  #main{flex:1; display:flex; min-height:0;}
+  #toolbar{flex:0 0 148px; background:var(--panel); border-right:1px solid var(--line);
+    padding:10px 8px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;}
+  #toolbar h3{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:4px 2px 2px;}
+  .tool{display:flex; align-items:center; gap:8px; width:100%; text-align:left; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel2); color:var(--text);
+    padding:8px 9px; border-radius:9px; font-size:13px; font-weight:600;}
+  .tool:hover{border-color:var(--primary2);}
+  .tool.active{background:var(--primary); border-color:var(--primary); color:#fff;}
+  .tool .sw{width:16px; height:16px; border-radius:4px; flex:0 0 16px; border:1px solid rgba(255,255,255,.35);}
+  .tool small{display:block; font-weight:400; color:var(--muted); font-size:11px;}
+  .tool.active small{color:#e9d5ff;}
+  .tool:disabled{opacity:.45; cursor:not-allowed;}
+  .slider-row{padding:4px 2px;}
+  .slider-row label{font-size:11px; color:var(--muted); display:flex; justify-content:space-between;}
+  .slider-row input{width:100%; accent-color:var(--primary);}
+  /* ---------- stage ---------- */
+  #stage-wrap{flex:1; position:relative; min-width:0; background:#0b1020;}
+  #game{display:block; width:100%; height:100%; touch-action:none; cursor:crosshair;}
+  #objective{position:absolute; left:12px; top:10px; max-width:520px; background:rgba(11,16,32,.82);
+    border:1px solid var(--line); border-radius:10px; padding:9px 12px; font-size:13px; line-height:1.45;}
+  #objective b{color:var(--gold);}
+  #objective .obj-title{font-weight:800; font-size:14px; margin-bottom:2px;}
+  #objective .obj-sub{color:var(--muted); font-size:12px;}
+  #toast{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:rgba(11,16,32,.9);
+    border:1px solid var(--line); padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600;
+    opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap;}
+  #toast.show{opacity:1;}
+  #help{position:absolute; right:12px; top:10px; background:rgba(11,16,32,.82); border:1px solid var(--line);
+    border-radius:10px; padding:8px 11px; font-size:12px; color:var(--muted); line-height:1.6; max-width:230px;}
+  #help b{color:var(--text);}
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(5,8,18,.72); z-index:5;}
+  .overlay.show{display:flex;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px 30px;
+    max-width:560px; width:92%; box-shadow:0 24px 60px rgba(0,0,0,.5);}
+  .card h1{font-size:26px; margin-bottom:6px;}
+  .card h1 b{color:var(--accent);}
+  .card p{color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:12px;}
+  .card .big{font-size:15px; color:var(--text);}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  .btn{cursor:pointer; border:none; border-radius:10px; padding:11px 18px; font-size:14px; font-weight:700;
+    background:var(--primary); color:#fff;}
+  .btn:hover{filter:brightness(1.15);}
+  .btn.ghost{background:var(--panel2); border:1px solid var(--line); color:var(--text);}
+  .btn.pink{background:var(--accent);}
+  .level-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;}
+  .level-btn{cursor:pointer; text-align:left; border:1px solid var(--line); background:var(--panel2);
+    color:var(--text); border-radius:12px; padding:12px;}
+  .level-btn:hover{border-color:var(--primary2);}
+  .level-btn .lv{font-weight:800; font-size:14px;}
+  .level-btn .ld{font-size:12px; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .level-btn .stars{color:var(--gold); font-size:14px; letter-spacing:2px; margin-top:5px;}
+  .level-btn.locked{opacity:.45; cursor:not-allowed;}
+  #result-stars{font-size:34px; color:var(--gold); letter-spacing:6px; text-align:center; margin:6px 0;}
+  .kbd{font-family:ui-monospace,Menlo,Consolas,monospace; background:#0b1020; border:1px solid var(--line);
+    border-radius:5px; padding:1px 6px; font-size:11px;}
+  @media (max-width:760px){
+    #toolbar{flex-basis:112px;}
+    #help{display:none;}
+    #logo{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="logo">RUNTUH<b>!</b> <span>Physics Sandbox</span></div>
+    <nav class="mode-tabs">
+      <button id="tab-sandbox" class="active" type="button">Bebas</button>
+      <button id="tab-challenge" type="button">Tantangan</button>
+    </nav>
+    <div id="hud-stats">
+      <div class="stat"><small>Skor</small><b id="stat-score">0</b></div>
+      <div class="stat"><small>Bintang</small><b id="stat-stars">0 / 15</b></div>
+      <div class="stat"><small>Bagian</small><b id="stat-parts">0</b></div>
+      <div class="stat"><small>FPS</small><b id="stat-fps">60</b></div>
+      <button class="tbtn" id="btn-undo" type="button" title="Urungkan (Ctrl+Z)">Urungkan</button>
+      <button class="tbtn" id="btn-slowmo" type="button" title="Gerak lambat (L)">Lambat</button>
+      <button class="tbtn" id="btn-pause" type="button" title="Jeda (Spasi)">Jeda</button>
+      <button class="tbtn" id="btn-reset" type="button" title="Ulangi adegan (R)">Ulangi</button>
+      <button class="tbtn" id="btn-sound" type="button" title="Suara (M)">Suara: Nyala</button>
+    </div>
+  </header>
+  <div id="main">
+    <aside id="toolbar" aria-label="Perkakas"></aside>
+    <div id="stage-wrap">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div id="objective"></div>
+      <div id="help"></div>
+      <div id="toast"></div>
+      <div class="overlay show" id="overlay-menu">
+        <div class="card">
+          <h1>RUNTUH<b>!</b> Physics Sandbox</h1>
+          <p class="big">Bangun apa saja, menara, jembatan, kendaraan, katapel, lalu lihat fisika meruntuhkannya. Seret bagian, sambung dengan tali dan sendi, pasang roda bermotor, dan ledakkan semuanya.</p>
+          <p><span class="kbd">Klik kiri</span> pakai alat &nbsp;·&nbsp; <span class="kbd">Seret</span> geser bagian &nbsp;·&nbsp; <span class="kbd">A</span>/<span class="kbd">D</span> mengemudi &nbsp;·&nbsp; <span class="kbd">Spasi</span> jeda &nbsp;·&nbsp; <span class="kbd">R</span> ulangi &nbsp;·&nbsp; <span class="kbd">Ctrl+Z</span> urungkan</p>
+          <div class="btn-row">
+            <button class="btn" id="btn-play-sandbox" type="button">Main Bebas</button>
+            <button class="btn pink" id="btn-play-challenge" type="button">Main Tantangan</button>
+          </div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay-levels">
+        <div class="card">
+          <h1>Pilih Tantangan</h1>
+          <p>Selesaikan tiap level untuk meraih bintang. Bintang terbuka berurutan — selesaikan satu level untuk membuka berikutnya.</p>
+          <div class="level-grid" id="level-grid"></div>
+          <div class="btn-row">
+            <button class="btn ghost" id="btn-levels-back" type="button">Kembali ke Bebas</button>
+          </div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay-result">
+        <div class="card">
+          <h1 id="result-title">Level Selesai!</h1>
+          <div id="result-stars"></div>
+          <p class="big" id="result-text"></p>
+          <p id="result-detail"></p>
+          <div class="btn-row">
+            <button class="btn" id="btn-result-retry" type="button">Ulangi Level</button>
+            <button class="btn pink" id="btn-result-next" type="button">Level Berikutnya</button>
+            <button class="btn ghost" id="btn-result-levels" type="button">Semua Level</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+   RUNTUH! Physics Sandbox — v2
+   Vanilla Canvas 2D, mesin fisika verlet partikel + constraint, tanpa
+   library dan tanpa aset eksternal. Ditulis dari nol untuk bounty
+   make.fun best-physics-sandbox-game-20261129-0300.
+   Urutan: CONFIG -> util -> audio -> mesin fisika -> dunia/level ->
+   alat/input -> render/HUD -> adegan tangkapan layar -> boot.
+   ===================================================================== */
+
+/* ---------------- CONFIG: semua angka penyeimbang di satu tempat ---------------- */
+const CONFIG = {
+  worldWidth: 1280, worldHeight: 720, groundY: 680,
+  gravity: 1500,           // px/s^2
+  step: 1 / 60,            // fixed timestep
+  substeps: 2,
+  solverIterations: 4,
+  airDamping: 0.999,
+  maxSpeed: 2600,
+  particleCap: 900,
+  maxParts: 220,           // batas bagian dinamis di dunia
+  maxUndo: 24,
+  explosionRadius: 170,
+  explosionPower: 150000,
+  cannonPower: 1150,
+  motorSpeed: 480,         // px/s kecepatan roda bermotor
+  scorePerBlockDown: 25,
+  scorePerBlockBroken: 40,
+  scorePerBomb: 15,
+  colors: {
+    bg: '#0b1020', grid: '#182138', ground: '#232c47', groundTop: '#2e3a5e',
+    wood: '#c08a4e', woodDark: '#8a5f2c', steel: '#8fa3b8', steelDark: '#5d6f83',
+    glass: '#9fd8ef', glassDark: '#5aa7c7', rubber: '#ec4899', stone: '#7a7f8a',
+    rope: '#d8c49a', pin: '#fbbf24', spring: '#34d399', balloon: '#f472b6',
+    magnet: '#a78bfa', thruster: '#fb923c', bomb: '#1f2937', wheel: '#374151',
+  },
+};
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const easeOutBack = (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+/* ---------------- Audio: semua SFX disintesis Web Audio ---------------- */
+const AudioSys = {
+  ctx: null, master: null, sfxBus: null, musicBus: null, muted: false,
+  musicTimer: null, musicStep: 0,
+  ensure() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination);
+      this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
+      this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = 0.16; this.musicBus.connect(this.master);
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.5;
+    $('btn-sound').textContent = m ? 'Suara: Mati' : 'Suara: Nyala';
+  },
+  tone(freq, dur, type, vol, slideTo, when) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + (when || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.sfxBus); o.start(t0); o.stop(t0 + dur + 0.05);
+  },
+  noise(dur, vol, filterFreq, type) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = filterFreq || 800;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol || 0.3, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfxBus); src.start(t0);
+  },
+  thud(strength) { this.tone(90, 0.12, 'sine', 0.25 * strength, 45); this.noise(0.08, 0.12 * strength, 400); },
+  crash() { this.noise(0.35, 0.4, 1400, 'bandpass'); this.tone(70, 0.25, 'triangle', 0.3, 40); },
+  shatter() { this.noise(0.22, 0.3, 5200, 'highpass'); this.tone(1400, 0.12, 'square', 0.06, 700); },
+  explosion() { this.noise(0.7, 0.55, 300); this.tone(55, 0.6, 'sine', 0.5, 28); },
+  pop() { this.tone(520, 0.09, 'square', 0.12, 940); },
+  click() { this.tone(660, 0.05, 'square', 0.08, 660); },
+  place() { this.tone(320, 0.08, 'triangle', 0.16, 210); },
+  launch() { this.noise(0.3, 0.25, 900); this.tone(220, 0.3, 'sawtooth', 0.1, 620); },
+  win() {
+    const seq = [523, 659, 784, 1047];
+    for (let i = 0; i < seq.length; i++) this.tone(seq[i], 0.22, 'triangle', 0.2, seq[i], i * 0.11);
+  },
+  lose() { this.tone(330, 0.3, 'triangle', 0.18, 220); this.tone(220, 0.45, 'triangle', 0.16, 150, 0.28); },
+  startMusic() {
+    if (!this.ctx || this.musicTimer) return;
+    const bass = [55, 55, 65.4, 49];
+    this.musicTimer = setInterval(() => {
+      if (this.muted || !this.ctx) return;
+      const step = this.musicStep++ % 8;
+      const f = bass[Math.floor(step / 2) % 4];
+      this.tone(f, 0.5, 'sine', 0.10, f);
+      if (step % 4 === 2) this.tone(f * 3, 0.18, 'triangle', 0.05, f * 3);
+    }, 480);
+  },
+};
+
+/* ---------------- Mesin fisika: verlet + constraint ---------------- */
+let nextBodyId = 1, nextParticleId = 1;
+
+let lastStepDt = CONFIG.step;
+
+class Particle {
+  constructor(x, y, r, invMass, material) {
+    this.id = nextParticleId++;
+    this.x = x; this.y = y; this.px = x; this.py = y;
+    this.r = r; this.invMass = invMass; this.material = material || 'wood';
+    this.static = false; this.sleep = 0; this.dead = false;
+    this.wheel = false; this.motor = false; this.balloon = false;
+    this.bodyId = 0; this.grip = 0.4; this.bounce = 0.25;
+  }
+  get vx() { return (this.x - this.px) / lastStepDt; }
+  get vy() { return (this.y - this.py) / lastStepDt; }
+}
+
+class Constraint {
+  constructor(a, b, rest, stiffness, breakStrain, kind) {
+    this.a = a; this.b = b; this.rest = rest;
+    this.stiffness = stiffness === undefined ? 1 : stiffness;
+    this.breakStrain = breakStrain || 0; // 0 = tidak bisa putus
+    this.kind = kind || 'link'; // link | rope | pin | spring
+    this.dead = false;
+    this.strain = 0;
+    this.bornStep = World.stepCount || 0;
+  }
+}
+
+class Body {
+  constructor(kind, material, particles, constraints, data) {
+    this.id = nextBodyId++;
+    this.kind = kind; // box | ball | wheel | rope | pin-anchor | balloon | magnet | thruster | bomb | static
+    this.material = material;
+    this.particles = particles;
+    this.constraints = constraints;
+    this.data = data || {};
+    this.hp = data && data.hp !== undefined ? data.hp : 100;
+    this.dead = false;
+    this.broken = false;
+    this.bornAt = Game.time;
+    for (const p of particles) p.bodyId = this.id;
+  }
+  get cx() { let s = 0; for (const p of this.particles) s += p.x; return s / this.particles.length; }
+  get cy() { let s = 0; for (const p of this.particles) s += p.y; return s / this.particles.length; }
+  get speed() {
+    let s = 0;
+    for (const p of this.particles) s = Math.max(s, Math.hypot(p.vx, p.vy));
+    return s;
+  }
+}
+
+/* Partikel efek (debris, debu, percikan, asap, api) — pooled, tanpa alokasi per frame. */
+const ParticlesFX = {
+  pool: [],
+  spawn(x, y, vx, vy, life, size, color, kind, rot, vr) {
+    if (this.pool.length > 600) return;
+    this.pool.push({ x, y, vx, vy, life, maxLife: life, size, color, kind: kind || 'debris', rot: rot || 0, vr: vr || 0 });
+  },
+  burst(x, y, n, color, speed, kind) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * (speed || 260);
+      this.spawn(x, y, Math.cos(a) * s, Math.sin(a) * s - 60, 0.5 + Math.random() * 0.7,
+        2 + Math.random() * 4, color, kind, Math.random() * 6.28, (Math.random() - 0.5) * 12);
+    }
+  },
+  dust(x, y, n) { for (let i = 0; i < n; i++) this.spawn(x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 60, -20 - Math.random() * 50, 0.6 + Math.random() * 0.5, 3 + Math.random() * 5, '#8a93a8', 'dust'); },
+  update(dt) {
+    for (let i = this.pool.length - 1; i >= 0; i--) {
+      const p = this.pool[i];
+      p.life -= dt;
+      if (p.life <= 0) { this.pool.splice(i, 1); continue; }
+      p.vy += (p.kind === 'smoke' ? -140 : p.kind === 'flame' ? -60 : 500) * dt;
+      p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.y > CONFIG.groundY - 2) { p.y = CONFIG.groundY - 2; p.vy *= -0.3; p.vx *= 0.7; }
+    }
+  },
+};
+
+/* ---------------- Dunia ---------------- */
+const World = {
+  particles: [], constraints: [], bodies: [], statics: [], // statics: {x1,y1,x2,y2,friction,bounce}
+  wind: 0, gravityScale: 1, timeScale: 1, paused: false, stepCount: 0,
+  reset() {
+    this.particles = []; this.constraints = []; this.bodies = [];
+    this.statics = [];
+    this.wind = 0; this.gravityScale = 1; this.timeScale = 1; this.paused = false;
+    ParticlesFX.pool.length = 0;
+    // dinding + lantai + langit-langit terbuka di atas (batas atas longgar)
+    this.addStatic(-40, CONFIG.groundY, CONFIG.worldWidth + 40, CONFIG.groundY, 0.55, 0.2);
+    this.addStatic(0, -200, 0, CONFIG.groundY, 0.3, 0.2);
+    this.addStatic(CONFIG.worldWidth, -200, CONFIG.worldWidth, CONFIG.groundY, 0.3, 0.2);
+  },
+  addStatic(x1, y1, x2, y2, friction, bounce) {
+    this.statics.push({ x1, y1, x2, y2, friction: friction === undefined ? 0.5 : friction, bounce: bounce === undefined ? 0.2 : bounce });
+  },
+  addParticle(p) { this.particles.push(p); return p; },
+  addConstraint(c) { this.constraints.push(c); return c; },
+  addBody(b) { this.bodies.push(b); return b; },
+  removeBody(b) {
+    b.dead = true;
+    // Partikel yang dipakai badan lain (mis. sudut kotak yang di-pin ke roda,
+    // atau ujung tali yang menempel ke kotak) TIDAK boleh ikut mati.
+    const shared = new Set();
+    for (const other of this.bodies) {
+      if (other === b || other.dead) continue;
+      for (const p of other.particles) shared.add(p);
+    }
+    for (const p of b.particles) if (!shared.has(p)) p.dead = true;
+    for (const c of b.constraints) c.dead = true;
+    this.particles = this.particles.filter((p) => !p.dead);
+    this.constraints = this.constraints.filter((c) => !c.dead);
+    this.bodies = this.bodies.filter((x) => !x.dead);
+  },
+  bodyCount() { return this.bodies.length; },
+};
+
+/* ---------------- Pabrik bagian ---------------- */
+function makeBoxParticle(x, y, material) {
+  const mats = {
+    wood: { invMass: 1 / 2.2, grip: 0.55, bounce: 0.15 },
+    steel: { invMass: 1 / 5.0, grip: 0.45, bounce: 0.08 },
+    glass: { invMass: 1 / 1.6, grip: 0.35, bounce: 0.3 },
+    stone: { invMass: 1 / 6.0, grip: 0.6, bounce: 0.05 },
+  };
+  const m = mats[material] || mats.wood;
+  const p = new Particle(x, y, 5, m.invMass, material);
+  p.grip = m.grip; p.bounce = m.bounce;
+  return p;
+}
+
+function createBox(cx, cy, w, h, material, angle) {
+  const a = angle || 0, cos = Math.cos(a), sin = Math.sin(a);
+  const hw = w / 2, hh = h / 2;
+  const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+  const pts = corners.map(([lx, ly]) => {
+    const p = makeBoxParticle(cx + lx * cos - ly * sin, cy + lx * sin + ly * cos, material);
+    World.addParticle(p);
+    return p;
+  });
+  const cons = [];
+  const link = (i, j, breakStrain) => {
+    const c = new Constraint(pts[i], pts[j], dist(pts[i].x, pts[i].y, pts[j].x, pts[j].y), 1, breakStrain, 'link');
+    cons.push(c); World.addConstraint(c);
+  };
+  const bs = material === 'steel' ? 0.5 : material === 'glass' ? 0.12 : material === 'stone' ? 0.35 : 0.22;
+  link(0, 1, bs); link(1, 2, bs); link(2, 3, bs); link(3, 0, bs);
+  link(0, 2, bs * 1.4); link(1, 3, bs * 1.4);
+  const hp = material === 'steel' ? 120 : material === 'glass' ? 40 : material === 'stone' ? 160 : 100;
+  return World.addBody(new Body('box', material, pts, cons, { w, h, hp }));
+}
+
+function createBall(x, y, r, material) {
+  const invMass = 1 / (1 + r * 0.09);
+  const p = new Particle(x, y, r, invMass, material || 'rubber');
+  p.grip = 0.5; p.bounce = material === 'rubber' ? 0.72 : 0.35;
+  World.addParticle(p);
+  return World.addBody(new Body('ball', material || 'rubber', [p], [], { r }));
+}
+
+function createWheel(x, y, r, motor) {
+  const p = new Particle(x, y, r, 1 / 3.2, 'rubber');
+  p.grip = 0.9; p.bounce = 0.3; p.wheel = true; p.motor = !!motor;
+  World.addParticle(p);
+  return World.addBody(new Body('wheel', 'rubber', [p], [], { r, motor: !!motor }));
+}
+
+function createRope(x1, y1, x2, y2, attachA, attachB) {
+  const len = dist(x1, y1, x2, y2);
+  const segs = Math.max(2, Math.round(len / 16));
+  const pts = [];
+  // Ujung tali yang tidak menempel ke bagian harus jadi jangkar STATIS,
+  // bukan partikel bebas yang jatuh bersama tali.
+  const anchorAt = (x, y) => {
+    const p = new Particle(x, y, 3, 0, 'rope');
+    p.static = true;
+    World.addParticle(p);
+    return p;
+  };
+  if (!attachA || !(attachA instanceof Particle)) attachA = anchorAt(x1, y1);
+  if (!attachB || !(attachB instanceof Particle)) attachB = anchorAt(x2, y2);
+  let prev = attachA;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const x = lerp(x1, x2, t), y = lerp(y1, y2, t);
+    let p;
+    if (i === 0) { p = attachA; }
+    else if (i === segs) { p = attachB; }
+    else { p = new Particle(x, y, 3, 1 / 0.7, 'rope'); World.addParticle(p); }
+    pts.push(p);
+    if (prev && p !== prev) {
+      const c = new Constraint(prev, p, dist(prev.x, prev.y, p.x, p.y), 1, 0.5, 'rope');
+      World.addConstraint(c);
+      (pts._cons = pts._cons || []).push(c);
+    }
+    prev = p;
+  }
+  const cons = pts._cons || [];
+  return World.addBody(new Body('rope', 'rope', pts, cons, {}));
+}
+
+function createPin(a, b) {
+  // a, b: Particle (atau {x,y} titik statis)
+  const pa = a instanceof Particle ? a : null;
+  const pb = b instanceof Particle ? b : null;
+  if (pa && pb && pa === pb) return null; // sendi ke diri sendiri tidak ada gunanya
+  const ax = pa ? pa.x : a.x, ay = pa ? pa.y : a.y;
+  const bx = pb ? pb.x : b.x, by = pb ? pb.y : b.y;
+  const anchor = new Particle(bx, by, 3, 0, 'pin');
+  anchor.static = true;
+  const pts = [];
+  const cons = [];
+  if (!pa && !pb) { World.addParticle(anchor); return null; }
+  if (pa && pb) {
+    // As roda: tahan jarak awal, bukan tarik ke satu titik (lihat di bawah).
+    const c = new Constraint(pa, pb, dist(pa.x, pa.y, pb.x, pb.y), 1, 0, 'pin');
+    cons.push(c); World.addConstraint(c);
+    return World.addBody(new Body('pin', 'pin', [pa, pb], cons, {}));
+  }
+  const moving = pa || pb;
+  // Sendi menahan JARAK AWAL (perilaku as roda): rest 0 antara dua titik
+  // yang berjauhan membuat solver verlet meledak (koreksi 40+ px/langkah
+  // berubah jadi kecepatan ribuan px/detik). Jarak awal dipertahankan.
+  const restLen = dist(ax, ay, bx, by);
+  const c = new Constraint(moving, anchor, restLen, 1, 0, 'pin');
+  World.addParticle(anchor);
+  cons.push(c); World.addConstraint(c);
+  return World.addBody(new Body('pin', 'pin', [moving, anchor], cons, { ax, ay }));
+}
+
+function createSpring(a, b) {
+  const rest = dist(a.x, a.y, b.x, b.y);
+  const c = new Constraint(a, b, rest, 0.35, 0, 'spring');
+  World.addConstraint(c);
+  return World.addBody(new Body('spring', 'spring', [a, b], [c], { rest }));
+}
+
+function createBalloon(x, y, attach) {
+  const p = new Particle(x, y - 46, 14, 1 / 0.8, 'balloon');
+  p.balloon = true; p.grip = 0.1; p.bounce = 0.4;
+  World.addParticle(p);
+  const cons = [];
+  if (attach) {
+    const c = new Constraint(p, attach, 46, 1, 0.35, 'rope');
+    cons.push(c); World.addConstraint(c);
+  }
+  return World.addBody(new Body('balloon', 'balloon', attach ? [p, attach] : [p], cons, {}));
+}
+
+function createMagnet(x, y) {
+  const p = new Particle(x, y, 16, 0, 'magnet');
+  p.static = true;
+  World.addParticle(p);
+  return World.addBody(new Body('magnet', 'magnet', [p], [], { radius: 190, power: 90000 }));
+}
+
+function createThruster(x, y, attach) {
+  const p = new Particle(x, y, 10, 1 / 1.2, 'thruster');
+  p.grip = 0.2; p.bounce = 0.2;
+  World.addParticle(p);
+  const cons = [];
+  if (attach) {
+    const c = new Constraint(p, attach, dist(p.x, p.y, attach.x, attach.y), 1, 0.4, 'link');
+    cons.push(c); World.addConstraint(c);
+  }
+  const b = World.addBody(new Body('thruster', 'thruster', attach ? [p, attach] : [p], cons, { angle: -Math.PI / 2, fuel: 100, on: true }));
+  return b;
+}
+
+function createBomb(x, y) {
+  const p = new Particle(x, y, 11, 1 / 1.5, 'bomb');
+  p.grip = 0.4; p.bounce = 0.2;
+  World.addParticle(p);
+  return World.addBody(new Body('bomb', 'bomb', [p], [], { fuse: 1.6, r: 11 }));
+}
+
+/* ---------------- Langkah simulasi ---------------- */
+function integrate(dt) {
+  lastStepDt = dt;
+  const g = CONFIG.gravity * World.gravityScale;
+  for (const p of World.particles) {
+    if (p.static || p.dead) continue;
+    let ax = World.wind * 260;
+    let ay = g;
+    if (p.balloon) {
+      ay = -g * 0.55; ax *= 0.2;
+      // plafon lunak: balon tidak boleh kabur ke atas layar
+      if (p.y < 110) ay = g * 0.8;
+    }
+    const vx = (p.x - p.px) * CONFIG.airDamping;
+    const vy = (p.y - p.py) * CONFIG.airDamping;
+    const nx = p.x + vx + ax * dt * dt;
+    const ny = p.y + vy + ay * dt * dt;
+    p.px = p.x; p.py = p.y; p.x = nx; p.y = ny;
+    // batasi kecepatan (anti-terowongan)
+    const dx = p.x - p.px, dy = p.y - p.py;
+    const sp = Math.hypot(dx, dy) / dt;
+    if (sp > CONFIG.maxSpeed) {
+      const k = (CONFIG.maxSpeed * dt) / Math.hypot(dx, dy);
+      p.x = p.px + dx * k; p.y = p.py + dy * k;
+    }
+    // tidur: partikel nyaris diam jadi tenang (hemat CPU + stabil)
+    if (Math.abs(p.x - p.px) < 0.02 && Math.abs(p.y - p.py) < 0.02) p.sleep++;
+    else p.sleep = 0;
+  }
+}
+
+function solveConstraints() {
+  for (let it = 0; it < CONFIG.solverIterations; it++) {
+    for (const c of World.constraints) {
+      if (c.dead) continue;
+      const a = c.a, b = c.b;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 0.0001;
+      const diff = (d - c.rest) / d;
+      const wSum = a.invMass + b.invMass;
+      if (wSum === 0) continue;
+      const k = c.stiffness * (c.kind === 'spring' ? 0.5 : 1);
+      const ox = dx * diff * k, oy = dy * diff * k;
+      const wa = a.invMass / wSum, wb = b.invMass / wSum;
+      if (!a.static) { a.x += ox * wa; a.y += oy * wa; }
+      if (!b.static) { b.x -= ox * wb; b.y -= oy * wb; }
+      if (c.breakStrain > 0) {
+        c.strain = Math.abs(d - c.rest) / c.rest;
+        // Masa tenggang 0,3 dtk setelah dibuat: balok yang baru jatuh dari
+        // tempatnya tidak langsung pecah karena guncangan awal.
+        if (c.strain > c.breakStrain && (World.stepCount - c.bornStep) > 18) { c.dead = true; onConstraintBroken(c); }
+      }
+    }
+  }
+  World.constraints = World.constraints.filter((c) => !c.dead);
+}
+
+function collideSegments() {
+  // partikel vs segmen statis + sisi kotak (segmen dinamis)
+  for (const p of World.particles) {
+    if (p.static || p.dead) continue;
+    for (const s of World.statics) collideParticleSegment(p, s.x1, s.y1, s.x2, s.y2, s.friction, s.bounce);
+    // sisi kotak lain
+    for (const b of World.bodies) {
+      if (b.kind !== 'box' || b.dead) continue;
+      const pts = b.particles;
+      for (let i = 0; i < 4; i++) {
+        const q1 = pts[i], q2 = pts[(i + 1) % 4];
+        if (q1 === p || q2 === p) continue;
+        collideParticleSegment(p, q1.x, q1.y, q2.x, q2.y, 0.5, 0.15, q1, q2);
+      }
+    }
+  }
+}
+
+function collideParticleSegment(p, x1, y1, x2, y2, friction, bounce, q1, q2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy || 0.0001;
+  let t = ((p.x - x1) * dx + (p.y - y1) * dy) / len2;
+  t = clamp(t, 0, 1);
+  const cx = x1 + dx * t, cy = y1 + dy * t;
+  let nx = p.x - cx, ny = p.y - cy;
+  let d = Math.hypot(nx, ny);
+  if (d >= p.r) return;
+  if (d < 0.0001) { nx = 0; ny = -1; d = 0.0001; }
+  nx /= d; ny /= d;
+  const push = p.r - d;
+  // Tumbukan DUA ARAH: sisi kotak bukan tembok — ujung sisinya ikut
+  // terdorong berlawanan arah (bobot menurut posisi t di sisi). Tanpa ini
+  // sasis jatuh menembus rodanya sendiri: roda yang terdorong ke bawah
+  // sementara sasis tidak merasakan apa-apa.
+  const wP = p.invMass;
+  const w1 = q1 && !q1.static ? q1.invMass * (1 - t) : 0;
+  const w2 = q2 && !q2.static ? q2.invMass * t : 0;
+  const wSum = wP + w1 + w2;
+  if (wSum === 0) return;
+  p.x += nx * push * (wP / wSum); p.y += ny * push * (wP / wSum);
+  if (w1 > 0) { q1.x -= nx * push * (w1 / wSum); q1.y -= ny * push * (w1 / wSum); }
+  if (w2 > 0) { q2.x -= nx * push * (w2 / wSum); q2.y -= ny * push * (w2 / wSum); }
+  // kecepatan relatif: pantul + gesek
+  const vx = p.x - p.px, vy = p.y - p.py;
+  const vn = vx * nx + vy * ny;
+  if (vn < 0) {
+    const rest = Math.max(p.bounce, bounce || 0);
+    const tx = -ny, ty = nx;
+    const vt = vx * tx + vy * ty;
+    const newVn = -vn * rest;
+    const newVt = vt * (1 - Math.min(0.9, friction * 0.4));
+    const nvx = nx * newVn + tx * newVt;
+    const nvy = ny * newVn + ty * newVt;
+    p.px = p.x - nvx; p.py = p.y - nvy;
+    if (vn < -260) {
+      AudioSys.thud(clamp(-vn / 900, 0.1, 1));
+      if (Math.random() < 0.5) ParticlesFX.dust(p.x, p.y, 2);
+    }
+  }
+}
+
+function collideParticles() {
+  const ps = World.particles;
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i];
+    if (a.dead) continue;
+    for (let j = i + 1; j < ps.length; j++) {
+      const b = ps[j];
+      if (b.dead) continue;
+      if (a.bodyId && a.bodyId === b.bodyId) continue; // sesama satu badan diurus constraint
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const rr = a.r + b.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr || d2 < 0.0001) continue;
+      const d = Math.sqrt(d2);
+      const nx = dx / d, ny = dy / d;
+      const overlap = rr - d;
+      const wSum = a.invMass + b.invMass;
+      if (wSum === 0) continue;
+      const wa = a.invMass / wSum, wb = b.invMass / wSum;
+      if (!a.static) { a.x -= nx * overlap * wa; a.y -= ny * overlap * wa; }
+      if (!b.static) { b.x += nx * overlap * wb; b.y += ny * overlap * wb; }
+      // pantulan ringan
+      const avx = a.x - a.px, avy = a.y - a.py, bvx = b.x - b.px, bvy = b.y - b.py;
+      const rvn = (bvx - avx) * nx + (bvy - avy) * ny;
+      if (rvn < 0) {
+        const rest = Math.min(a.bounce, b.bounce) * 0.5;
+        const imp = -rvn * (1 + rest) / wSum;
+        if (!a.static) { a.px += nx * imp * a.invMass * 0.4; a.py += ny * imp * a.invMass * 0.4; }
+        if (!b.static) { b.px -= nx * imp * b.invMass * 0.4; b.py -= ny * imp * b.invMass * 0.4; }
+      }
+    }
+  }
+}
+
+function applyForces(dt) {
+  // roda bermotor
+  for (const b of World.bodies) {
+    if (b.kind === 'wheel' && b.data.motor) {
+      const p = b.particles[0];
+      const dir = Game.drive; // -1 kiri, 1 kanan
+      if (dir !== 0) {
+        const onGround = p.y + p.r >= CONFIG.groundY - 2 || nearStaticBelow(p);
+        if (onGround) {
+          p.px -= dir * CONFIG.motorSpeed * dt * 0.12;
+        }
+      }
+    }
+    if (b.kind === 'thruster' && b.data.on && b.data.fuel > 0) {
+      const p = b.particles[0];
+      b.data.fuel -= dt * 22;
+      const fx = Math.cos(b.data.angle) * 2400, fy = Math.sin(b.data.angle) * 2400;
+      p.px -= fx * dt * dt * 8; p.py -= fy * dt * dt * 8;
+      ParticlesFX.spawn(p.x - Math.cos(b.data.angle) * 14, p.y - Math.sin(b.data.angle) * 14,
+        -Math.cos(b.data.angle) * 120 + (Math.random() - 0.5) * 60,
+        -Math.sin(b.data.angle) * 120 + (Math.random() - 0.5) * 60,
+        0.35, 3 + Math.random() * 3, Math.random() < 0.5 ? '#fb923c' : '#fbbf24', 'flame');
+      if (Math.random() < 0.06) AudioSys.noise(0.1, 0.05, 1200);
+    }
+    if (b.kind === 'magnet') {
+      const p = b.particles[0];
+      for (const q of World.particles) {
+        if (q.static || q.dead || q.material !== 'steel') continue;
+        const dx = p.x - q.x, dy = p.y - q.y;
+        const d = Math.hypot(dx, dy);
+        if (d < b.data.radius && d > 24) {
+          const f = b.data.power / (d * d) * dt * dt;
+          q.px -= (dx / d) * f * 60; q.py -= (dy / d) * f * 60;
+        }
+      }
+    }
+    if (b.kind === 'bomb') {
+      b.data.fuse -= dt;
+      if (b.data.fuse <= 0 && !b.dead) explodeBomb(b);
+    }
+  }
+}
+
+function nearStaticBelow(p) {
+  // Segmen miring (tanjakan): hitung y segmen di posisi x partikel,
+  // bukan y1 saja — kalau tidak, roda motor mati di atas tanjakan
+  // (motor hanya menyala bila onGround) dan kendaraan macet.
+  for (const s of World.statics) {
+    const minX = Math.min(s.x1, s.x2) - 4, maxX = Math.max(s.x1, s.x2) + 4;
+    if (p.x < minX || p.x > maxX) continue;
+    const t = s.x2 !== s.x1 ? (p.x - s.x1) / (s.x2 - s.x1) : 0;
+    const sy = s.y1 + (s.y2 - s.y1) * clamp(t, 0, 1);
+    if (Math.abs(p.y + p.r - sy) < 6) return true;
+  }
+  return false;
+}
+
+function onConstraintBroken(c) {
+  // cari badan pemilik constraint; kurangi hp kotak, beri skor saat roboh
+  for (const b of World.bodies) {
+    if (b.dead || b.kind !== 'box') continue;
+    if (!b.constraints.includes(c)) continue;
+    b.hp -= 26;
+    const cx = (c.a.x + c.b.x) / 2, cy = (c.a.y + c.b.y) / 2;
+    ParticlesFX.burst(cx, cy, 5, b.material === 'glass' ? '#9fd8ef' : b.material === 'steel' ? '#8fa3b8' : '#c08a4e', 200, 'debris');
+    if (b.material === 'glass') AudioSys.shatter(); else AudioSys.crash();
+    Game.addTrauma(0.25);
+    if (b.hp <= 0 && !b.broken) {
+      b.broken = true;
+      Game.addScore(CONFIG.scorePerBlockBroken, cx, cy, 'HANCUR +' + CONFIG.scorePerBlockBroken);
+      // sisa constraint ikut putus — kotak jadi puing
+      for (const cc of b.constraints) cc.dead = true;
+      for (const p of b.particles) { p.r = Math.max(4, p.r - 1); }
+      Level.onBlockBroken(b);
+    }
+    return;
+  }
+}
+
+function explodeBomb(b) {
+  const p = b.particles[0];
+  const ex = p.x, ey = p.y;
+  World.removeBody(b);
+  ParticlesFX.burst(ex, ey, 34, '#fb923c', 420, 'debris');
+  ParticlesFX.burst(ex, ey, 18, '#fbbf24', 300, 'flame');
+  for (let i = 0; i < 10; i++) ParticlesFX.spawn(ex, ey, (Math.random() - 0.5) * 80, -40 - Math.random() * 60, 1.2, 8 + Math.random() * 8, '#6b7280', 'smoke');
+  AudioSys.explosion();
+  Game.addTrauma(0.9);
+  Game.hitStop(0.09);
+  // impuls radial + rusak constraint di radius
+  for (const q of World.particles) {
+    if (q.static || q.dead) continue;
+    const dx = q.x - ex, dy = q.y - ey;
+    const d = Math.hypot(dx, dy);
+    if (d < CONFIG.explosionRadius && d > 1) {
+      const f = (1 - d / CONFIG.explosionRadius) * CONFIG.explosionPower * CONFIG.step * CONFIG.step;
+      q.px -= (dx / d) * f * 0.02; q.py -= (dy / d) * f * 0.02;
+    }
+  }
+  for (const c of World.constraints) {
+    if (c.dead) continue;
+    const mx = (c.a.x + c.b.x) / 2, my = (c.a.y + c.b.y) / 2;
+    if (dist(mx, my, ex, ey) < CONFIG.explosionRadius * 0.8 && c.breakStrain > 0) {
+      c.dead = true; onConstraintBroken(c);
+    }
+  }
+  Game.addScore(CONFIG.scorePerBomb, ex, ey, 'LEDAKAN +' + CONFIG.scorePerBomb);
+  Level.onExplosion(ex, ey);
+}
+
+function physicsStep(dt) {
+  World.stepCount++;
+  applyForces(dt);
+  // Seluruh pipeline di-substep: integrasi pun dibagi, supaya partikel
+  // tercepat pun bergerak kurang dari jari-jarinya per substep dan tidak
+  // menembus lantai (tunnelling). 4 substep x 1/240 dtk.
+  const SUB = 4;
+  const sdt = dt / SUB;
+  for (let s = 0; s < SUB; s++) {
+    integrate(sdt);
+    solveConstraints();
+    collideParticles();
+    collideSegments();
+  }
+  ParticlesFX.update(dt);
+}
+
+/* ---------------- State game ---------------- */
+const Game = {
+  mode: 'sandbox', // sandbox | challenge
+  screen: 'menu',  // menu | play | levels | result
+  time: 0,
+  score: 0, totalStars: 0,
+  drive: 0, // -1/0/1 dari keyboard A/D
+  trauma: 0, hitStopUntil: 0,
+  tool: 'drag',
+  material: 'wood',
+  undoStack: [],
+  popups: [], // {x,y,text,life,color}
+  levelIndex: 0,
+  levelState: null, // {phase:'build'|'run'|'done', t, won}
+  shotMode: null, // nama adegan ?shot=
+  frozen: false,
+  addTrauma(v) { this.trauma = clamp(this.trauma + v, 0, 1); },
+  hitStop(dur) { this.hitStopUntil = Math.max(this.hitStopUntil, this.time + dur); },
+  addScore(n, x, y, label) {
+    this.score += n;
+    if (x !== undefined) this.popups.push({ x, y, text: label || ('+' + n), life: 1.1, color: '#fbbf24' });
+    updateHUD();
+  },
+  snapshot() {
+    const s = {
+      particles: World.particles.map((p) => ({ x: p.x, y: p.y, px: p.px, py: p.py, r: p.r, invMass: p.invMass, material: p.material, static: p.static, wheel: p.wheel, motor: p.motor, balloon: p.balloon, grip: p.grip, bounce: p.bounce, bodyId: p.bodyId })),
+      constraints: World.constraints.map((c) => ({ a: c.a.id, b: c.b.id, rest: c.rest, stiffness: c.stiffness, breakStrain: c.breakStrain, kind: c.kind })),
+      bodies: World.bodies.map((b) => ({ id: b.id, kind: b.kind, material: b.material, hp: b.hp, broken: b.broken, data: JSON.parse(JSON.stringify(b.data)), pids: b.particles.map((p) => p.id), cids: b.constraints.map((c) => World.constraints.indexOf(c)) })),
+      statics: World.statics.map((s) => ({ ...s })),
+      score: this.score,
+    };
+    this.undoStack.push(JSON.stringify(s));
+    if (this.undoStack.length > CONFIG.maxUndo) this.undoStack.shift();
+  },
+  undo() {
+    const raw = this.undoStack.pop();
+    if (!raw) { toast('Tidak ada yang bisa diurungkan'); return; }
+    const s = JSON.parse(raw);
+    World.reset();
+    const byId = new Map();
+    for (const pd of s.particles) {
+      const p = new Particle(pd.x, pd.y, pd.r, pd.invMass, pd.material);
+      p.px = pd.px; p.py = pd.py; p.static = pd.static; p.wheel = pd.wheel; p.motor = pd.motor;
+      p.balloon = pd.balloon; p.grip = pd.grip; p.bounce = pd.bounce; p.bodyId = pd.bodyId;
+      p.id = pd.id; byId.set(pd.id, p); World.addParticle(p);
+    }
+    nextParticleId = Math.max(...s.particles.map((p) => p.id), 0) + 1;
+    for (const cd of s.constraints) {
+      const a = byId.get(cd.a), b = byId.get(cd.b);
+      if (a && b) World.addConstraint(new Constraint(a, b, cd.rest, cd.stiffness, cd.breakStrain, cd.kind));
+    }
+    for (const bd of s.bodies) {
+      const pts = bd.pids.map((id) => byId.get(id)).filter(Boolean);
+      const cons = bd.cids.map((i) => World.constraints[i]).filter(Boolean);
+      const body = new Body(bd.kind, bd.material, pts, cons, bd.data);
+      body.id = bd.id; body.hp = bd.hp; body.broken = bd.broken;
+      World.addBody(body);
+    }
+    nextBodyId = Math.max(...s.bodies.map((b) => b.id), 0) + 1;
+    World.statics = s.statics.map((x) => ({ ...x }));
+    this.score = s.score;
+    updateHUD();
+    toast('Diurungkan');
+  },
+};
+
+/* ---------------- Level tantangan ---------------- */
+const LEVELS = [
+  {
+    name: '1 · Robohkan Menara',
+    desc: 'Tembak menara dengan meriam. Jatuhkan minimal 70% balok dari tempatnya.',
+    goal: 'Jatuhkan ≥ 70% balok menara',
+    budget: { cannon: 4 },
+    build(world) {
+      // menara 3 kolom x 6 baris — tinggi & langsing supaya mudah runtuh
+      const baseX = 820, baseY = CONFIG.groundY;
+      for (let row = 0; row < 6; row++) {
+        for (let col = 0; col < 3; col++) {
+          const w = row % 2 === 0 ? 64 : 58;
+          createBox(baseX + col * 76 - 60, baseY - 18 - row * 46, w, 34, row === 0 ? 'steel' : row >= 4 ? 'glass' : 'wood', 0);
+        }
+      }
+      // meriam di kiri
+      createBox(150, CONFIG.groundY - 16, 70, 32, 'stone', 0);
+      Level.cannon = { x: 185, y: CONFIG.groundY - 60, balls: 4 };
+      Level.towerBlocks = World.bodies.filter((b) => b.kind === 'box');
+      Level.towerStart = Level.towerBlocks.map((b) => ({ id: b.id, x: b.cx, y: b.cy }));
+    },
+    check() {
+      let down = 0;
+      for (const t of Level.towerStart) {
+        const b = World.bodies.find((x) => x.id === t.id);
+        if (!b) { down++; continue; }
+        if (Math.abs(b.cx - t.x) > 55 || Math.abs(b.cy - t.y) > 55 || b.broken) down++;
+      }
+      const pct = down / Level.towerStart.length;
+      Level.progress = pct;
+      if (pct >= 0.7) return { won: true, stars: pct >= 0.95 ? 3 : pct >= 0.85 ? 2 : 1, text: 'Menara runtuh ' + Math.round(pct * 100) + '%!' };
+      if (Level.cannon.balls <= 0 && allBallsStill()) return { won: false, text: 'Meriam habis, menara masih berdiri ' + Math.round((1 - pct) * 100) + '%.' };
+      return null;
+    },
+  },
+  {
+    name: '2 · Jembatan Kokoh',
+    desc: 'Bangun jembatan di atas jurang dari kayu dan baja. Dua papan ujung sudah terjangkar di tebing — sambung sisanya dengan pin. Kereta harus sampai ke seberang.',
+    goal: 'Kereta sampai ke seberang tanpa jatuh',
+    budget: { wood: 14, steel: 6, pin: 14 },
+    build(world) {
+      World.statics.push({ x1: 0, y1: CONFIG.groundY, x2: 430, y2: CONFIG.groundY, friction: 0.55, bounce: 0.2 });
+      World.statics.push({ x1: 850, y1: CONFIG.groundY, x2: CONFIG.worldWidth + 40, y2: CONFIG.groundY, friction: 0.55, bounce: 0.2 });
+      // jurang di tengah (lantai default diganti: hapus lantai penuh, pakai dua sisi)
+      World.statics = World.statics.filter((s) => !(s.y1 === CONFIG.groundY && s.x1 === -40));
+      // papan jangkar di kedua tebing, dijepit ke titik statis supaya rantai
+      // jembatan tidak melorot ke jurang. Dek jembatan rata dengan tanah
+      // (papan 62x34 berpusat di y=697, sisi atasnya di garis tanah 680).
+      // JANGKAR DITURUNKAN 8px (pusat y=705, sisi atas 688): sudut partikel
+      // jangkar di garis tanah (680) menjadi tonjolan r=5 yang menghadang
+      // roda kereta — roda macet di x=355 dan sasis terjungkal 90°.
+      const abutL = createBox(400, CONFIG.groundY + 25, 62, 34, 'steel', 0);
+      const abutR = createBox(840, CONFIG.groundY + 25, 62, 34, 'steel', 0);
+      createPin(abutL.particles[0], { x: 369, y: CONFIG.groundY + 8 });
+      createPin(abutL.particles[3], { x: 369, y: CONFIG.groundY + 42 });
+      createPin(abutR.particles[1], { x: 871, y: CONFIG.groundY + 8 });
+      createPin(abutR.particles[2], { x: 871, y: CONFIG.groundY + 42 });
+      // kereta di kiri (roda di-pin ke sasis supaya ikut bergerak; roda
+      // TEPAT di bawah sudut bawah sasis supaya pin vertikal seperti
+      // kendaraan L3 yang terbukti jalan — pin diagonal membuat sasis
+      // berputar 90° karena torsi motor. Celah 5px antara atas roda (652)
+      // dan tepi bawah sasis (647).)
+      const cart = createBox(300, CONFIG.groundY - 48, 90, 30, 'wood', 0);
+      const w1 = createWheel(255, CONFIG.groundY - 14, 14, true);
+      const w2 = createWheel(345, CONFIG.groundY - 14, 14, true);
+      createPin(cart.particles[3], w1.particles[0]);
+      createPin(cart.particles[2], w2.particles[0]);
+      Level.cart = cart; Level.cartWheels = [w1, w2];
+      Level.cartStartX = 300;
+      Level.flagX = 1080;
+    },
+    check() {
+      const cart = Level.cart;
+      if (!cart || cart.dead) return { won: false, text: 'Kereta hancur atau jatuh ke jurang.' };
+      if (cart.cy > CONFIG.groundY + 60) return { won: false, text: 'Kereta jatuh ke jurang!' };
+      if (cart.cx >= Level.flagX) return { won: true, stars: Game.time - Level.startTime < 25 ? 3 : Game.time - Level.startTime < 40 ? 2 : 1, text: 'Kereta sampai di seberang!' };
+      return null;
+    },
+  },
+  {
+    name: '3 · Luncurkan Kendaraan',
+    desc: 'Rakit kendaraan dari sasis + 2 roda bermotor, lalu kendarai sampai bendera finish.',
+    goal: 'Kendaraan sampai ke bendera dalam 45 detik',
+    budget: { wood: 6, steel: 2, wheel: 2, pin: 4 },
+    build(world) {
+      // tanjakan yang harus didaki kendaraan
+      World.addStatic(520, CONFIG.groundY, 760, CONFIG.groundY - 60, 0.5, 0.1);
+      Level.flagX = 1180;
+      Level.vehicleParts = [];
+    },
+    check() {
+      const wheels = World.bodies.filter((b) => b.kind === 'wheel' && b.data.motor);
+      if (wheels.length === 0) return null;
+      const lead = Math.max(...wheels.map((w) => w.cx));
+      if (lead >= Level.flagX) return { won: true, stars: Game.time - Level.startTime < 20 ? 3 : Game.time - Level.startTime < 32 ? 2 : 1, text: 'Finish! Kendaraanmu sampai.' };
+      if (Game.time - Level.startTime > 45) return { won: false, text: 'Waktu habis — kendaraan belum sampai finish.' };
+      return null;
+    },
+  },
+  {
+    name: '4 · Ayunan Target',
+    desc: 'Gantung bola dengan tali di ujung balok, ayunkan, dan hantam menara kaca di depan.',
+    goal: 'Hantam menara kaca dengan bola ayun',
+    budget: { rope: 2, ball: 2, pin: 2 },
+    build(world) {
+      // tiang gantungan
+      createBox(300, CONFIG.groundY - 130, 24, 260, 'steel', 0);
+      createBox(300, CONFIG.groundY - 260, 220, 20, 'steel', 0);
+      // menara kaca target 2x2 di depan ayunan
+      Level.targets = [];
+      Level.targetStarts = [];
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          const t = createBox(600 + col * 76, CONFIG.groundY - 18 - row * 46, 62, 34, 'glass', 0);
+          t.data.isTarget = true;
+          Level.targets.push(t);
+          Level.targetStarts.push({ id: t.id, x: t.cx, y: t.cy });
+        }
+      }
+      Level.anchor = { x: 400, y: CONFIG.groundY - 268 };
+    },
+    check() {
+      for (let i = 0; i < Level.targets.length; i++) {
+        const t = Level.targets[i], s = Level.targetStarts[i];
+        if (!t || t.dead || t.broken) return { won: true, stars: 3, text: 'Menara kaca hancur berkeping-keping!' };
+        if (Math.abs(t.cx - s.x) > 90 || Math.abs(t.cy - s.y) > 90)
+          return { won: true, stars: 2, text: 'Menara kaca terlempar dari tempatnya!' };
+      }
+      if (Game.time - Level.startTime > 50) return { won: false, text: 'Waktu habis — target belum kena.' };
+      return null;
+    },
+  },
+  {
+    name: '5 · Runtuhkan Kastil',
+    desc: 'Kastil baja dan kaca. Hanya 4 bom dan 3 bola meriam. Hancurkan minimal 70% bagiannya.',
+    goal: 'Hancurkan ≥ 70% bagian kastil',
+    budget: { bomb: 4, cannon: 3 },
+    build(world) {
+      const baseX = 780, baseY = CONFIG.groundY;
+      const mats = ['steel', 'steel', 'wood', 'glass', 'wood'];
+      for (let row = 0; row < 5; row++) {
+        const n = 5 - Math.min(row, 2);
+        for (let col = 0; col < n; col++) {
+          createBox(baseX + col * 76 - (n * 76) / 2 + 33, baseY - 18 - row * 46, 62, 34, mats[row], 0);
+        }
+      }
+      // menara penjaga
+      createBox(baseX - 190, baseY - 60, 50, 120, 'stone', 0);
+      createBox(baseX + 220, baseY - 60, 50, 120, 'stone', 0);
+      createBox(150, CONFIG.groundY - 16, 70, 32, 'stone', 0);
+      Level.cannon = { x: 185, y: CONFIG.groundY - 60, balls: 3 };
+      Level.castleBlocks = World.bodies.filter((b) => b.kind === 'box');
+      Level.castleTotal = Level.castleBlocks.length;
+      Level.castleStarts = Level.castleBlocks.map((b) => ({ id: b.id, x: b.cx, y: b.cy }));
+    },
+    check() {
+      let gone = 0;
+      for (let i = 0; i < Level.castleBlocks.length; i++) {
+        const b = Level.castleBlocks[i];
+        const s = Level.castleStarts[i];
+        if (b.dead || b.broken) { gone++; continue; }
+        if (s && (Math.abs(b.cx - s.x) > 90 || Math.abs(b.cy - s.y) > 90)) gone++;
+      }
+      const pct = gone / Level.castleTotal;
+      Level.progress = pct;
+      if (pct >= 0.7) return { won: true, stars: pct >= 0.9 ? 3 : pct >= 0.8 ? 2 : 1, text: 'Kastil rata dengan tanah: ' + Math.round(pct * 100) + '% hancur!' };
+      const bombsLeft = World.bodies.filter((b) => b.kind === 'bomb').length;
+      if (Level.cannon.balls <= 0 && bombsLeft === 0 && allBallsStill()) return { won: false, text: 'Amunisi habis, kastil masih berdiri ' + Math.round((1 - pct) * 100) + '%.' };
+      return null;
+    },
+  },
+];
+
+function allBallsStill() {
+  // benar bila tidak ada bola meriam yang masih bergerak kencang
+  for (const b of World.bodies) {
+    if (b.kind === 'ball' && b.speed > 60) return false;
+    if (b.kind === 'bomb' && b.data.fuse > 0) return false;
+  }
+  return true;
+}
+
+const Level = {
+  cannon: null, cart: null, cartWheels: null, cartStartX: 0, flagX: 0,
+  target: null, targetStart: null, targets: [], targetStarts: [], anchor: null,
+  towerBlocks: [], towerStart: [], castleBlocks: [], castleTotal: 0, castleStarts: [], progress: 0, startTime: 0,
+  unlocked: 1,
+  stars: [0, 0, 0, 0, 0],
+  load(i) {
+    Game.levelIndex = i;
+    Game.mode = 'challenge';
+    Game.score = 0;
+    this.cannon = null; this.cart = null; this.cartWheels = null; this.target = null;
+    this.targets = []; this.targetStarts = [];
+    this.towerBlocks = []; this.towerStart = []; this.castleBlocks = []; this.castleTotal = 0;
+    this.castleStarts = [];
+    this.progress = 0; this.startTime = Game.time;
+    World.reset();
+    // lantai default ada; level 2 menimpa sendiri
+    LEVELS[i].build(World);
+    Game.levelState = { phase: 'build', t: 0, won: false };
+    Game.screen = 'play';
+    hideOverlays();
+    updateHUD();
+    updateObjective();
+    toast(LEVELS[i].name + ' — bangun dulu, lalu tekan MULAI');
+  },
+  startRun() {
+    if (!Game.levelState || Game.levelState.phase !== 'build') return;
+    Game.levelState.phase = 'run';
+    this.startTime = Game.time;
+    Game.snapshot();
+    AudioSys.launch();
+    toast('MULAI! Selesaikan objektifnya.');
+    updateObjective();
+  },
+  onBlockBroken(b) {
+    if (Game.mode !== 'challenge' || !Game.levelState || Game.levelState.phase !== 'run') return;
+    if (b.data && b.data.isTarget) { /* ditangani check() */ }
+  },
+  onExplosion() {},
+  tick() {
+    if (Game.mode !== 'challenge' || !Game.levelState || Game.levelState.phase !== 'run') return;
+    const res = LEVELS[Game.levelIndex].check();
+    if (!res) return;
+    Game.levelState.phase = 'done';
+    if (res.won) {
+      const li = Game.levelIndex;
+      const stars = res.stars || 1;
+      this.stars[li] = Math.max(this.stars[li], stars);
+      this.unlocked = Math.max(this.unlocked, Math.min(LEVELS.length, li + 2));
+      Game.totalStars = this.stars.reduce((a, b) => a + b, 0);
+      const bonus = stars * 150 + Math.max(0, 500 - Math.floor(Game.time - this.startTime) * 5);
+      Game.addScore(bonus);
+      AudioSys.win();
+      saveProgress();
+      showResult(true, res.text, 'Bintang: ' + stars + ' · Bonus skor +' + bonus + ' · Total skor ' + Game.score);
+    } else {
+      AudioSys.lose();
+      showResult(false, res.text, 'Coba lagi — ubah rancanganmu lalu tekan MULAI.');
+    }
+    updateHUD();
+  },
+};
+
+function saveProgress() {
+  try {
+    localStorage.setItem('runtuh-save-v2', JSON.stringify({ stars: Level.stars, unlocked: Level.unlocked, best: Game.best || 0 }));
+  } catch (e) { /* localStorage boleh gagal di mode privat */ }
+}
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem('runtuh-save-v2');
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (Array.isArray(s.stars)) Level.stars = s.stars;
+    if (s.unlocked) Level.unlocked = s.unlocked;
+    Game.best = s.best || 0;
+    Game.totalStars = Level.stars.reduce((a, b) => a + b, 0);
+  } catch (e) { /* abaikan */ }
+}
+
+/* ---------------- Perkakas ---------------- */
+const TOOLS = [
+  { id: 'drag', name: 'Geser', desc: 'Seret bagian', color: '#a78bfa' },
+  { id: 'wood', name: 'Balok Kayu', desc: 'Ringan, mudah runtuh', color: '#c08a4e' },
+  { id: 'steel', name: 'Balok Baja', desc: 'Berat & kuat', color: '#8fa3b8' },
+  { id: 'glass', name: 'Balok Kaca', desc: 'Rapuh, mudah pecah', color: '#9fd8ef' },
+  { id: 'ball', name: 'Bola', desc: 'Memantul', color: '#ec4899' },
+  { id: 'wheel', name: 'Roda Motor', desc: 'Kendaraan · A/D', color: '#374151' },
+  { id: 'rope', name: 'Tali', desc: 'Klik 2 titik', color: '#d8c49a' },
+  { id: 'pin', name: 'Sendi Pin', desc: 'Sambung 2 bagian', color: '#fbbf24' },
+  { id: 'spring', name: 'Pegas', desc: 'Sambung elastis', color: '#34d399' },
+  { id: 'balloon', name: 'Balon', desc: 'Daya apung', color: '#f472b6' },
+  { id: 'magnet', name: 'Magnet', desc: 'Tarik baja', color: '#a78bfa' },
+  { id: 'thruster', name: 'Roket', desc: 'Dorong ke atas', color: '#fb923c' },
+  { id: 'bomb', name: 'Bom', desc: 'Meledak 1,6 dtk', color: '#1f2937' },
+  { id: 'cannon', name: 'Meriam', desc: 'Seret untuk bidik', color: '#ef4444' },
+  { id: 'eraser', name: 'Hapus', desc: 'Klik bagian', color: '#ef4444' },
+];
+const MATERIAL_OF_TOOL = { wood: 'wood', steel: 'steel', glass: 'glass' };
+
+function buildToolbar() {
+  const tb = $('toolbar');
+  tb.innerHTML = '<h3>Perkakas</h3>';
+  for (const t of TOOLS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tool' + (Game.tool === t.id ? ' active' : '');
+    b.dataset.tool = t.id;
+    b.innerHTML = '<span class="sw" style="background:' + t.color + '"></span><span>' + t.name + '<small>' + t.desc + '</small></span>';
+    b.addEventListener('click', () => { selectTool(t.id); AudioSys.click(); });
+    tb.appendChild(b);
+  }
+  const sl = document.createElement('div');
+  sl.innerHTML = '<h3>Suasana</h3>'
+    + '<div class="slider-row"><label>Gravitasi <span id="grav-val">1,0×</span></label><input id="sl-grav" type="range" min="0" max="2" step="0.1" value="1"></div>'
+    + '<div class="slider-row"><label>Angin <span id="wind-val">0</span></label><input id="sl-wind" type="range" min="-1" max="1" step="0.1" value="0"></div>';
+  tb.appendChild(sl);
+  $('sl-grav').addEventListener('input', (e) => {
+    World.gravityScale = parseFloat(e.target.value);
+    $('grav-val').textContent = World.gravityScale.toFixed(1).replace('.', ',') + '×';
+  });
+  $('sl-wind').addEventListener('input', (e) => {
+    World.wind = parseFloat(e.target.value);
+    $('wind-val').textContent = World.wind.toFixed(1).replace('.', ',');
+  });
+}
+
+function selectTool(id) {
+  Game.tool = id;
+  document.querySelectorAll('.tool').forEach((el) => el.classList.toggle('active', el.dataset.tool === id));
+  Input.ropeStart = null; Input.pinStart = null; Input.springStart = null;
+  Input.cannonAim = null;
+}
+
+function toolAllowed(id) {
+  if (Game.mode !== 'challenge' || !LEVELS[Game.levelIndex]) return true;
+  const budget = LEVELS[Game.levelIndex].budget;
+  if (Game.levelState && Game.levelState.phase === 'build' && id === 'cannon') return false;
+  if (Game.levelState && Game.levelState.phase === 'run') {
+    // saat simulasi jalan, hanya geser + meriam (bila ada peluru) yang boleh
+    return id === 'drag' || id === 'cannon' || id === 'eraser';
+  }
+  const map = { wood: 'wood', steel: 'steel', glass: 'glass', wheel: 'wheel', rope: 'rope', pin: 'pin', spring: 'spring', balloon: 'balloon', magnet: 'magnet', thruster: 'thruster', bomb: 'bomb', cannon: 'cannon', ball: 'ball' };
+  const key = map[id];
+  if (!key) return true;
+  if (budget[key] === undefined) return false;
+  return true;
+}
+
+function budgetLeft(key) {
+  const budget = LEVELS[Game.levelIndex].budget;
+  if (budget[key] === undefined) return Infinity;
+  let used = 0;
+  if (key === 'cannon') return Level.cannon ? Level.cannon.balls : 0;
+  for (const b of World.bodies) {
+    if (key === 'wood' || key === 'steel' || key === 'glass') { if (b.kind === 'box' && b.material === key) used++; }
+    else if (key === 'wheel') { if (b.kind === 'wheel' && b.data.motor) used++; }
+    else if (key === 'rope') { if (b.kind === 'rope') used++; }
+    else if (key === 'pin') { if (b.kind === 'pin') used++; }
+    else if (key === 'bomb') { if (b.kind === 'bomb') used++; }
+    else if (key === 'ball') { if (b.kind === 'ball') used++; }
+  }
+  // kurangi yang sudah ada sejak build level (bagian awal level tidak dihitung)
+  const base = Level['base_' + key] || 0;
+  return Math.max(0, budget[key] - (used - base));
+}
+
+/* ---------------- Input ---------------- */
+const Input = {
+  mouse: { x: 0, y: 0, down: false },
+  dragParticle: null, dragOffset: { x: 0, y: 0 },
+  ropeStart: null, pinStart: null, springStart: null,
+  cannonAim: null, // {x0,y0,x1,y1}
+  keys: {},
+};
+
+function canvasPos(evt) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = CONFIG.worldWidth / rect.width, scaleY = CONFIG.worldHeight / rect.height;
+  const cx = (evt.clientX - rect.left) * scaleX;
+  const cy = (evt.clientY - rect.top) * scaleY;
+  return { x: clamp(cx, 0, CONFIG.worldWidth), y: clamp(cy, 0, CONFIG.worldHeight) };
+}
+
+function nearestParticle(x, y, maxDist, exclude) {
+  let best = null, bestD = maxDist || 40;
+  for (const p of World.particles) {
+    if (p.static || p.dead || p === exclude) continue;
+    const d = dist(x, y, p.x, p.y);
+    if (d < bestD + p.r) { best = p; bestD = d - p.r; }
+  }
+  return best;
+}
+
+function bodyAt(x, y) {
+  for (let i = World.bodies.length - 1; i >= 0; i--) {
+    const b = World.bodies[i];
+    if (b.dead) continue;
+    for (const p of b.particles) {
+      if (dist(x, y, p.x, p.y) < p.r + 14) return b;
+    }
+    if (b.kind === 'box') {
+      const pts = b.particles;
+      if (pointInQuad(x, y, pts)) return b;
+    }
+  }
+  return null;
+}
+
+function pointInQuad(x, y, pts) {
+  // ray casting sederhana untuk quad
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+    if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function placeTool(x, y) {
+  const t = Game.tool;
+  if (!toolAllowed(t)) { toast('Alat ini tidak tersedia di level ini'); return; }
+  if (World.bodyCount() >= CONFIG.maxParts && ['wood', 'steel', 'glass', 'ball', 'wheel', 'balloon', 'magnet', 'thruster', 'bomb'].includes(t)) {
+    toast('Batas bagian tercapai (' + CONFIG.maxParts + ')'); return;
+  }
+  Game.snapshot();
+  switch (t) {
+    case 'wood': createBox(x, y, 62, 34, 'wood', (Math.random() - 0.5) * 0.1); break;
+    case 'steel': createBox(x, y, 62, 34, 'steel', 0); break;
+    case 'glass': createBox(x, y, 62, 34, 'glass', 0); break;
+    case 'ball': createBall(x, y, 16 + Math.random() * 8, 'rubber'); break;
+    case 'wheel': {
+      const w = createWheel(x, y, 18, true);
+      Game.addScore(0); AudioSys.place();
+      toast('Roda motor dipasang — tahan A/D untuk mengemudi');
+      return;
+    }
+    case 'balloon': {
+      const near = nearestParticle(x, y, 60);
+      createBalloon(x, y, near);
+      break;
+    }
+    case 'magnet': createMagnet(x, y); break;
+    case 'thruster': {
+      const near = nearestParticle(x, y, 60);
+      const th = createThruster(x, y, near);
+      toast('Roket dipasang — klik roket untuk memutar arahnya');
+      break;
+    }
+    case 'bomb': createBomb(x, y); break;
+    case 'eraser': {
+      const b = bodyAt(x, y);
+      if (b) { World.removeBody(b); AudioSys.pop(); }
+      break;
+    }
+    default: return;
+  }
+  AudioSys.place();
+  updateHUD();
+}
+
+function onPointerDown(evt) {
+  AudioSys.ensure(); AudioSys.startMusic();
+  const pos = canvasPos(evt);
+  Input.mouse.x = pos.x; Input.mouse.y = pos.y; Input.mouse.down = true;
+  const t = Game.tool;
+  if (t === 'drag') {
+    const p = nearestParticle(pos.x, pos.y, 46);
+    if (p) { Input.dragParticle = p; Input.dragOffset = { x: p.x - pos.x, y: p.y - pos.y }; }
+    return;
+  }
+  if (t === 'rope') {
+    const p = nearestParticle(pos.x, pos.y, 46, Input.ropeStart instanceof Particle ? Input.ropeStart : null);
+    const anchor = p || { x: pos.x, y: pos.y };
+    if (!Input.ropeStart) { Input.ropeStart = anchor; toast('Titik pertama tali — klik titik kedua'); }
+    else {
+      const a = Input.ropeStart, b = anchor;
+      if (dist(a.x, a.y, b.x, b.y) > 24) {
+        Game.snapshot();
+        createRope(a.x, a.y, b.x, b.y, a instanceof Particle ? a : null, b instanceof Particle ? b : null);
+        AudioSys.place();
+      }
+      Input.ropeStart = null;
+    }
+    return;
+  }
+  if (t === 'pin') {
+    const p = nearestParticle(pos.x, pos.y, 46, Input.pinStart instanceof Particle ? Input.pinStart : null);
+    const anchor = p || { x: pos.x, y: pos.y };
+    if (!Input.pinStart) { Input.pinStart = anchor; toast('Titik pertama sendi — klik bagian kedua'); }
+    else {
+      Game.snapshot();
+      createPin(Input.pinStart, anchor);
+      AudioSys.place();
+      Input.pinStart = null;
+    }
+    return;
+  }
+  if (t === 'spring') {
+    const p = nearestParticle(pos.x, pos.y, 46, Input.springStart);
+    if (!p) { toast('Pegas butuh dua bagian — klik bagian pertama'); return; }
+    if (!Input.springStart) { Input.springStart = p; toast('Ujung pertama pegas — klik bagian kedua'); }
+    else {
+      Game.snapshot();
+      createSpring(Input.springStart, p);
+      AudioSys.place();
+      Input.springStart = null;
+    }
+    return;
+  }
+  if (t === 'cannon') {
+    if (Game.mode === 'challenge' && Game.levelState && Game.levelState.phase === 'build') {
+      toast('Meriam baru bisa ditembak setelah tekan MULAI');
+      return;
+    }
+    if (Game.mode === 'challenge' && Level.cannon) {
+      if (Level.cannon.balls <= 0) { toast('Peluru meriam habis!'); return; }
+      Input.cannonAim = { x0: Level.cannon.x, y0: Level.cannon.y, x1: pos.x, y1: pos.y };
+    } else {
+      Input.cannonAim = { x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y };
+    }
+    return;
+  }
+  placeTool(pos.x, pos.y);
+}
+
+function onPointerMove(evt) {
+  const pos = canvasPos(evt);
+  Input.mouse.x = pos.x; Input.mouse.y = pos.y;
+  if (Input.dragParticle) {
+    const p = Input.dragParticle;
+    const tx = pos.x + Input.dragOffset.x, ty = pos.y + Input.dragOffset.y;
+    // seret lewat pegas lunak: partikel mengikuti mouse dengan inersia
+    p.px = p.x; p.py = p.y;
+    p.x = lerp(p.x, tx, 0.55); p.y = lerp(p.y, ty, 0.55);
+  }
+  if (Input.cannonAim) { Input.cannonAim.x1 = pos.x; Input.cannonAim.y1 = pos.y; }
+}
+
+function onPointerUp(evt) {
+  Input.mouse.down = false;
+  if (Input.dragParticle) { Input.dragParticle = null; return; }
+  if (Input.cannonAim) {
+    const a = Input.cannonAim;
+    const dx = a.x1 - a.x0, dy = a.y1 - a.y0;
+    const power = clamp(Math.hypot(dx, dy), 30, 320);
+    if (power > 30) {
+      const vx = (dx / Math.hypot(dx, dy)) * (power / 320) * CONFIG.cannonPower;
+      const vy = (dy / Math.hypot(dx, dy)) * (power / 320) * CONFIG.cannonPower;
+      const ball = createBall(a.x0, a.y0, 17, 'stone');
+      const p = ball.particles[0];
+      p.invMass = 1 / 8; // bola perusak: berat, supaya menara benar-benar runtuh
+      p.px = p.x - vx * CONFIG.step; p.py = p.y - vy * CONFIG.step;
+      if (Game.mode === 'challenge' && Level.cannon) Level.cannon.balls--;
+      AudioSys.launch();
+      Game.addTrauma(0.15);
+      ParticlesFX.burst(a.x0, a.y0, 8, '#fbbf24', 200, 'dust');
+    }
+    Input.cannonAim = null;
+    updateHUD(); updateObjective();
+  }
+}
+
+function onKeyDown(evt) {
+  const k = evt.key.toLowerCase();
+  Input.keys[k] = true;
+  if (k === 'a' || k === 'arrowleft') Game.drive = -1;
+  if (k === 'd' || k === 'arrowright') Game.drive = 1;
+  if (k === ' ') { evt.preventDefault(); togglePause(); }
+  if (k === 'r') resetScene();
+  if (k === 'l') toggleSlowmo();
+  if (k === 'm') AudioSys.setMuted(!AudioSys.muted);
+  if ((evt.ctrlKey || evt.metaKey) && k === 'z') { evt.preventDefault(); Game.undo(); }
+  if (k === 'escape') { hideOverlays(); Game.screen = 'play'; }
+}
+function onKeyUp(evt) {
+  const k = evt.key.toLowerCase();
+  Input.keys[k] = false;
+  if ((k === 'a' || k === 'arrowleft') && Game.drive === -1) Game.drive = Input.keys['d'] || Input.keys['arrowright'] ? 1 : 0;
+  if ((k === 'd' || k === 'arrowright') && Game.drive === 1) Game.drive = Input.keys['a'] || Input.keys['arrowleft'] ? -1 : 0;
+}
+
+function togglePause() {
+  World.paused = !World.paused;
+  $('btn-pause').textContent = World.paused ? 'Lanjut' : 'Jeda';
+  $('btn-pause').classList.toggle('on', World.paused);
+}
+function toggleSlowmo() {
+  World.timeScale = World.timeScale === 1 ? 0.35 : 1;
+  $('btn-slowmo').classList.toggle('on', World.timeScale !== 1);
+}
+function resetScene() {
+  if (Game.mode === 'challenge') Level.load(Game.levelIndex);
+  else setupSandboxDemo(false);
+  Game.score = 0; Game.undoStack.length = 0;
+  updateHUD(); updateObjective();
+  toast('Adegan diulang');
+}
+
+/* ---------------- HUD & overlay ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function updateHUD() {
+  $('stat-score').textContent = Game.score.toLocaleString('id-ID');
+  $('stat-stars').textContent = Game.totalStars + ' / 15';
+  $('stat-parts').textContent = World.bodyCount();
+  if (Game.mode === 'challenge' && Level.cannon) {
+    $('stat-parts').textContent = World.bodyCount() + ' · Peluru ' + Level.cannon.balls;
+  }
+}
+function updateObjective() {
+  const el = $('objective');
+  if (Game.mode === 'sandbox') {
+    el.innerHTML = '<div class="obj-title">Mode Bebas. Bangun sesukamu</div>'
+      + '<div class="obj-sub">Seret bagian, sambung tali &amp; sendi, pasang roda bermotor, lalu runtuhkan semuanya. Skor naik setiap balok jatuh atau hancur.</div>';
+    return;
+  }
+  const lv = LEVELS[Game.levelIndex];
+  const st = Game.levelState;
+  let extra = '';
+  if (st && st.phase === 'build') extra = ' · <b>Fase bangun</b> — tekan MULAI di bawah saat siap';
+  if (st && st.phase === 'run') extra = ' · <b>Simulasi berjalan!</b>';
+  if (Level.progress > 0) extra += ' · Kemajuan ' + Math.round(Level.progress * 100) + '%';
+  el.innerHTML = '<div class="obj-title">' + lv.name + '</div>'
+    + '<div><b>Objektif:</b> ' + lv.goal + '</div>'
+    + '<div class="obj-sub">' + lv.desc + extra + '</div>'
+    + (st && st.phase === 'build' ? '<div style="margin-top:8px"><button class="btn" id="btn-start-run" type="button">MULAI SIMULASI</button></div>' : '');
+  const btn = $('btn-start-run');
+  if (btn) btn.addEventListener('click', () => { AudioSys.ensure(); Level.startRun(); });
+}
+function showResult(won, text, detail) {
+  Game.screen = 'result';
+  $('result-title').textContent = won ? 'Level Selesai!' : 'Belum Berhasil';
+  $('result-stars').textContent = won ? '★'.repeat(Level.stars[Game.levelIndex]) + '☆'.repeat(3 - Level.stars[Game.levelIndex]) : '—';
+  $('result-text').textContent = text;
+  $('result-detail').textContent = detail;
+  $('btn-result-next').style.display = Game.levelIndex < LEVELS.length - 1 ? '' : 'none';
+  $('overlay-result').classList.add('show');
+}
+function hideOverlays() {
+  document.querySelectorAll('.overlay').forEach((o) => o.classList.remove('show'));
+}
+function showLevels() {
+  Game.screen = 'levels';
+  const grid = $('level-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const locked = i + 1 > Level.unlocked;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'level-btn' + (locked ? ' locked' : '');
+    b.innerHTML = '<div class="lv">' + lv.name + '</div><div class="ld">' + lv.desc + '</div>'
+      + '<div class="stars">' + '★'.repeat(Level.stars[i]) + '☆'.repeat(3 - Level.stars[i]) + '</div>';
+    if (!locked) b.addEventListener('click', () => { AudioSys.click(); Level.load(i); });
+    grid.appendChild(b);
+  });
+  hideOverlays();
+  $('overlay-levels').classList.add('show');
+}
+
+/* ---------------- Render ---------------- */
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+
+function drawBackground() {
+  ctx.fillStyle = CONFIG.colors.bg;
+  ctx.fillRect(0, 0, CONFIG.worldWidth, CONFIG.worldHeight);
+  // grid cetak biru
+  ctx.strokeStyle = CONFIG.colors.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= CONFIG.worldWidth; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, CONFIG.worldHeight); }
+  for (let y = 0; y <= CONFIG.worldHeight; y += 40) { ctx.moveTo(0, y); ctx.lineTo(CONFIG.worldWidth, y); }
+  ctx.stroke();
+  // langit senja: gradien lembut di atas
+  const g = ctx.createLinearGradient(0, 0, 0, 320);
+  g.addColorStop(0, 'rgba(124,58,237,0.16)');
+  g.addColorStop(1, 'rgba(124,58,237,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, CONFIG.worldWidth, 320);
+}
+
+function drawStatics() {
+  // tanah
+  ctx.fillStyle = CONFIG.colors.ground;
+  ctx.fillRect(0, CONFIG.groundY, CONFIG.worldWidth, CONFIG.worldHeight - CONFIG.groundY);
+  ctx.fillStyle = CONFIG.colors.groundTop;
+  ctx.fillRect(0, CONFIG.groundY, CONFIG.worldWidth, 6);
+  // garis tanah bertekstur
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  for (let x = 20; x < CONFIG.worldWidth; x += 90) ctx.fillRect(x, CONFIG.groundY + 18, 46, 4);
+  for (const s of World.statics) {
+    if (s.y1 === CONFIG.groundY && s.x1 === -40) continue; // lantai utama sudah digambar
+    ctx.strokeStyle = '#3b4a6b';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+    ctx.strokeStyle = '#55648a';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+  }
+  // bendera finish di level kendaraan
+  if (Game.mode === 'challenge' && Level.flagX) {
+    const fx = Level.flagX;
+    ctx.strokeStyle = '#e7eaf6'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(fx, CONFIG.groundY); ctx.lineTo(fx, CONFIG.groundY - 110); ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.moveTo(fx, CONFIG.groundY - 110); ctx.lineTo(fx + 54, CONFIG.groundY - 96); ctx.lineTo(fx, CONFIG.groundY - 82); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e7eaf6'; ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillText('FINISH', fx - 6, CONFIG.groundY - 118);
+  }
+  // meriam level
+  if (Game.mode === 'challenge' && Level.cannon) {
+    const c = Level.cannon;
+    ctx.fillStyle = '#374151';
+    ctx.beginPath(); ctx.arc(c.x, c.y, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b7280';
+    ctx.beginPath(); ctx.arc(c.x, c.y, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillText('MERIAM ×' + c.balls, c.x - 34, c.y + 44);
+  }
+}
+
+function drawBody(b) {
+  if (b.dead) return;
+  if (b.kind === 'box') {
+    const pts = b.particles;
+    const mat = b.material;
+    // Gambar kotak sedikit lebih besar dari segi empat fisiknya (partikel
+    // sudut berjari-jari 5): menutup celah visual antar balok yang bertumpuk.
+    const cx0 = b.cx, cy0 = b.cy;
+    const ex = pts.map((p) => {
+      const dx = p.x - cx0, dy = p.y - cy0;
+      const l = Math.hypot(dx, dy) || 1;
+      return { x: p.x + (dx / l) * 3, y: p.y + (dy / l) * 3 };
+    });
+    ctx.beginPath();
+    ctx.moveTo(ex[0].x, ex[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(ex[i].x, ex[i].y);
+    ctx.closePath();
+    const cols = {
+      wood: ['#c08a4e', '#8a5f2c'], steel: ['#8fa3b8', '#5d6f83'],
+      glass: ['rgba(159,216,239,0.75)', '#5aa7c7'], stone: ['#7a7f8a', '#565b66'],
+    };
+    const [fill, stroke] = cols[mat] || cols.wood;
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.stroke();
+    // serat kayu / paku baja / kilau kaca
+    const cx = b.cx, cy = b.cy;
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (mat === 'wood') {
+      ctx.moveTo(pts[0].x + 8, pts[0].y + 8); ctx.lineTo(pts[2].x - 8, pts[2].y - 8);
+      ctx.moveTo(pts[1].x - 8, pts[1].y + 8); ctx.lineTo(pts[3].x + 8, pts[3].y - 8);
+    } else if (mat === 'glass') {
+      ctx.moveTo(pts[0].x + 6, pts[0].y + 10); ctx.lineTo(pts[1].x - 14, pts[1].y + 4);
+    }
+    ctx.stroke();
+    // retak bila hp rendah
+    if (b.hp < 60 && mat !== 'steel') {
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy - 6); ctx.lineTo(cx, cy + 2); ctx.lineTo(cx + 9, cy - 4);
+      ctx.stroke();
+    }
+    return;
+  }
+  if (b.kind === 'ball') {
+    const p = b.particles[0];
+    const grad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
+    grad.addColorStop(0, '#f9a8d4'); grad.addColorStop(0.55, '#ec4899'); grad.addColorStop(1, '#9d174d');
+    ctx.fillStyle = b.material === 'stone' ? '#6b7280' : grad;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+    return;
+  }
+  if (b.kind === 'wheel') {
+    const p = b.particles[0];
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4b5563';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.62, 0, Math.PI * 2); ctx.fill();
+    // jari-jari berputar mengikuti gerakan
+    const ang = (Game.time * (p.vx * 0.01)) % (Math.PI * 2);
+    ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2.5;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(p.x - Math.cos(a) * p.r * 0.55, p.y - Math.sin(a) * p.r * 0.55);
+      ctx.lineTo(p.x + Math.cos(a) * p.r * 0.55, p.y + Math.sin(a) * p.r * 0.55);
+      ctx.stroke();
+    }
+    if (b.data.motor) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
+  if (b.kind === 'rope') {
+    ctx.strokeStyle = CONFIG.colors.rope; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(b.particles[0].x, b.particles[0].y);
+    for (let i = 1; i < b.particles.length; i++) ctx.lineTo(b.particles[i].x, b.particles[i].y);
+    ctx.stroke();
+    return;
+  }
+  if (b.kind === 'pin') {
+    const a = b.particles[0], c = b.particles[1];
+    ctx.fillStyle = CONFIG.colors.pin;
+    ctx.beginPath(); ctx.arc((a.x + c.x) / 2, (a.y + c.y) / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
+    return;
+  }
+  if (b.kind === 'spring') {
+    const a = b.particles[0], c = b.particles[1];
+    ctx.strokeStyle = CONFIG.colors.spring; ctx.lineWidth = 3;
+    ctx.beginPath();
+    const segs = 8;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const x = lerp(a.x, c.x, t), y = lerp(a.y, c.y, t);
+      const nx = -(c.y - a.y), ny = (c.x - a.x);
+      const nl = Math.hypot(nx, ny) || 1;
+      const off = (i % 2 === 0 ? 1 : -1) * 6 * (i > 0 && i < segs ? 1 : 0);
+      const px = x + (nx / nl) * off, py = y + (ny / nl) * off;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    return;
+  }
+  if (b.kind === 'balloon') {
+    const p = b.particles[0];
+    const grad = ctx.createRadialGradient(p.x - 4, p.y - 6, 2, p.x, p.y, p.r + 6);
+    grad.addColorStop(0, '#fbcfe8'); grad.addColorStop(1, '#ec4899');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#be185d'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#be185d';
+    ctx.beginPath(); ctx.moveTo(p.x - 5, p.y + p.r * 1.1); ctx.lineTo(p.x + 5, p.y + p.r * 1.1); ctx.lineTo(p.x, p.y + p.r * 1.1 + 7); ctx.closePath(); ctx.fill();
+    return;
+  }
+  if (b.kind === 'magnet') {
+    const p = b.particles[0];
+    ctx.fillStyle = '#a78bfa';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4c1d95'; ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y - 2); ctx.fillText('S', p.x, p.y + 12);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, b.data.radius, 0, Math.PI * 2); ctx.stroke();
+    return;
+  }
+  if (b.kind === 'thruster') {
+    const p = b.particles[0];
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(b.data.angle + Math.PI / 2);
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(-9, -12, 18, 22);
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath(); ctx.moveTo(-9, 10); ctx.lineTo(9, 10); ctx.lineTo(5, 18); ctx.lineTo(-5, 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(0, -2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  if (b.kind === 'bomb') {
+    const p = b.particles[0];
+    const blink = b.data.fuse < 0.5 ? (Math.sin(Game.time * 30) > 0 ? '#ef4444' : '#1f2937') : '#1f2937';
+    ctx.fillStyle = blink;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y - p.r); ctx.quadraticCurveTo(p.x + 6, p.y - p.r - 10, p.x + 12, p.y - p.r - 8); ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(p.x + 12, p.y - p.r - 8, 3 + Math.random() * 2, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+}
+
+function drawFX() {
+  for (const p of ParticlesFX.pool) {
+    const a = clamp(p.life / p.maxLife, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    if (p.kind === 'dust' || p.kind === 'smoke') {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.6), 0, Math.PI * 2); ctx.fill();
+    } else if (p.kind === 'flame') {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawAimPreview() {
+  // pratinjau lintasan meriam + garis tali/sendin yang sedang dibuat
+  if (Input.cannonAim) {
+    const a = Input.cannonAim;
+    const dx = a.x1 - a.x0, dy = a.y1 - a.y0;
+    const len = Math.hypot(dx, dy);
+    if (len > 10) {
+      const vx = (dx / len) * clamp(len, 30, 320) / 320 * CONFIG.cannonPower;
+      const vy = (dy / len) * clamp(len, 30, 320) / 320 * CONFIG.cannonPower;
+      ctx.fillStyle = 'rgba(251,191,36,0.9)';
+      let x = a.x0, y = a.y0, pvx = vx, pvy = vy;
+      for (let i = 0; i < 26; i++) {
+        pvy += CONFIG.gravity * 0.016;
+        x += pvx * 0.016; y += pvy * 0.016;
+        if (y > CONFIG.groundY) break;
+        ctx.beginPath(); ctx.arc(x, y, i % 3 === 0 ? 4 : 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a.x0, a.y0); ctx.lineTo(a.x1, a.y1); ctx.stroke();
+    }
+  }
+  if (Input.ropeStart) {
+    ctx.strokeStyle = 'rgba(216,196,154,0.8)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(Input.ropeStart.x, Input.ropeStart.y); ctx.lineTo(Input.mouse.x, Input.mouse.y); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (Input.pinStart) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(Input.pinStart.x, Input.pinStart.y, 6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawPopups(dt) {
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = Game.popups.length - 1; i >= 0; i--) {
+    const p = Game.popups[i];
+    p.life -= dt;
+    if (p.life <= 0) { Game.popups.splice(i, 1); continue; }
+    ctx.globalAlpha = clamp(p.life, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, p.x, p.y - (1.1 - p.life) * 46);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+}
+
+function drawPausedBanner() {
+  if (!World.paused) return;
+  ctx.fillStyle = 'rgba(11,16,32,0.55)';
+  ctx.fillRect(0, 0, CONFIG.worldWidth, CONFIG.worldHeight);
+  ctx.fillStyle = '#e7eaf6'; ctx.font = '800 42px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('JEDA', CONFIG.worldWidth / 2, CONFIG.worldHeight / 2);
+  ctx.font = '15px system-ui, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Tekan Spasi untuk lanjut', CONFIG.worldWidth / 2, CONFIG.worldHeight / 2 + 34);
+  ctx.textAlign = 'left';
+}
+
+function render(dt) {
+  ctx.save();
+  // guncangan kamera berbasis trauma (kuadrat, reda dengan waktu nyata)
+  if (Game.trauma > 0.001) {
+    const s = Game.trauma * Game.trauma;
+    const t = Game.time * 47;
+    ctx.translate(Math.sin(t * 1.7) * 10 * s, Math.sin(t * 2.3) * 8 * s);
+  }
+  drawBackground();
+  drawStatics();
+  for (const b of World.bodies) drawBody(b);
+  drawFX();
+  drawAimPreview();
+  drawPopups(dt);
+  ctx.restore();
+  drawPausedBanner();
+}
+
+/* ---------------- Adegan demo (sandbox awal + ?shot=) ---------------- */
+function setupSandboxDemo(withVehicle) {
+  World.reset();
+  Game.score = 0; Game.undoStack.length = 0; Game.popups.length = 0;
+  // menara kayu di kiri
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 3; col++) {
+      createBox(210 + col * 76, CONFIG.groundY - 18 - row * 46, 62, 34, row === 3 ? 'glass' : 'wood', 0);
+    }
+  }
+  // piramida baja di kanan
+  for (let row = 0; row < 3; row++) {
+    const n = 3 - row;
+    for (let col = 0; col < n; col++) {
+      createBox(1010 + col * 76 - (n * 76) / 2 + 33, CONFIG.groundY - 18 - row * 46, 62, 34, 'steel', 0);
+    }
+  }
+  // jembatan tali di tengah
+  const a = createBox(560, CONFIG.groundY - 120, 70, 20, 'wood', 0);
+  const b = createBox(640, CONFIG.groundY - 120, 70, 20, 'wood', 0);
+  createRope(540, CONFIG.groundY - 150, 660, CONFIG.groundY - 150, a.particles[0], b.particles[3]);
+  // ayunan bola
+  const anchorPt = { x: 480, y: 180 };
+  const ball = createBall(560, 330, 15, 'rubber');
+  createRope(anchorPt.x, anchorPt.y, ball.particles[0].x, ball.particles[0].y, null, ball.particles[0]);
+  // kendaraan
+  const chassis = createBox(820, CONFIG.groundY - 50, 110, 26, 'wood', 0);
+  const w1 = createWheel(786, CONFIG.groundY - 16, 17, true);
+  const w2 = createWheel(856, CONFIG.groundY - 16, 17, true);
+  createPin(chassis.particles[3], w1.particles[0]);
+  createPin(chassis.particles[2], w2.particles[0]);
+  // balon + magnet + roket di udara
+  createBalloon(960, 260, null);
+  createMagnet(120, 200);
+  createBall(700, 200, 13, 'rubber');
+  createBall(740, 160, 11, 'rubber');
+  if (withVehicle) {
+    Game.drive = 1;
+    setTimeout(() => { Game.drive = 0; }, 2600);
+  }
+  updateHUD();
+}
+
+function stageShot(name) {
+  // Bangun adegan deterministik, majukan simulasi sejumlah langkah tetap,
+  // lalu bekukan — tangkapan layar menampilkan aksi tengah permainan.
+  const rng = mulberry32(name === 'collapse' ? 7 : name === 'vehicle' ? 21 : name === 'bridge' ? 42 : 99);
+  World.reset();
+  Game.score = 0; Game.popups.length = 0;
+  if (name === 'collapse') {
+    // menara besar + bola meriam menghantam di tengah runtuh
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 5; col++) {
+        const mat = row >= 5 ? 'glass' : row >= 3 ? 'wood' : 'steel';
+        createBox(760 + col * 76 - 110, CONFIG.groundY - 18 - row * 46, 62, 34, mat, (rng() - 0.5) * 0.02);
+      }
+    }
+    createBox(180, CONFIG.groundY - 16, 70, 32, 'stone', 0);
+    const ball = createBall(220, CONFIG.groundY - 70, 15, 'stone');
+    const p = ball.particles[0];
+    p.px = p.x - 780 * CONFIG.step; p.py = p.y + 260 * CONFIG.step;
+    const bomb = createBomb(700, 300);
+    bomb.data.fuse = 0.4;
+    for (let i = 0; i < 150; i++) physicsStep(CONFIG.step);
+  } else if (name === 'vehicle') {
+    // kendaraan melayang di atas tanjakan + menara runtuh di belakang
+    World.addStatic(300, CONFIG.groundY, 560, CONFIG.groundY - 110, 0.5, 0.1);
+    const chassis = createBox(430, CONFIG.groundY - 196, 120, 28, 'wood', -0.25);
+    const w1 = createWheel(392, CONFIG.groundY - 168, 18, true);
+    const w2 = createWheel(470, CONFIG.groundY - 168, 18, true);
+    createPin(chassis.particles[3], w1.particles[0]);
+    createPin(chassis.particles[2], w2.particles[0]);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) createBox(980 + col * 76, CONFIG.groundY - 18 - row * 46, 62, 34, 'wood', 0);
+    createBalloon(880, 240, null);
+    createBall(700, 200, 14, 'rubber');
+    Game.drive = 1;
+    for (let i = 0; i < 95; i++) physicsStep(CONFIG.step);
+    Game.drive = 0;
+  } else if (name === 'bridge') {
+    // jembatan tali + kereta melintas + bola ayun
+    World.statics = World.statics.filter((s) => !(s.y1 === CONFIG.groundY && s.x1 === -40));
+    World.addStatic(-40, CONFIG.groundY, 430, CONFIG.groundY, 0.55, 0.2);
+    World.addStatic(850, CONFIG.groundY, CONFIG.worldWidth + 40, CONFIG.groundY, 0.55, 0.2);
+    // Jembatan gantung: SALIN PERSIS jembatan L2 yang terbukti menahan
+    // kereta (test-level2.cjs) — papan 62x34 di y=697 (sisi atas 680,
+    // rata tanah), 5 papan, jepit atas+bawah tiap sambungan, jangkar baja
+    // di kedua tebing. Papan tipis 64x18 + tali gantung membuat dek
+    // melipat dan kereta jatuh (2x terbukti di screenshot).
+    const abutL = createBox(400, CONFIG.groundY + 25, 62, 34, 'steel', 0);
+    const abutR = createBox(840, CONFIG.groundY + 25, 62, 34, 'steel', 0);
+    createPin(abutL.particles[0], { x: 369, y: CONFIG.groundY + 8 });
+    createPin(abutL.particles[3], { x: 369, y: CONFIG.groundY + 42 });
+    createPin(abutR.particles[1], { x: 871, y: CONFIG.groundY + 8 });
+    createPin(abutR.particles[2], { x: 871, y: CONFIG.groundY + 42 });
+    const planks = [];
+    for (const cx of [470, 540, 610, 680, 760]) {
+      planks.push(createBox(cx, CONFIG.groundY + 17, 62, 34, 'wood', 0));
+    }
+    for (let j = 0; j < 4; j++) {
+      createPin(planks[j].particles[1], planks[j + 1].particles[0]);
+      createPin(planks[j].particles[2], planks[j + 1].particles[3]);
+    }
+    // Jangkar ujung dek ke jangkar baja (seperti pin ujung di L2:
+    // tanpa ini rantai papan jatuh bebas — tidak ada yang menahannya).
+    createPin(planks[0].particles[0], abutL.particles[1]);
+    createPin(planks[0].particles[3], abutL.particles[2]);
+    createPin(planks[4].particles[1], abutR.particles[0]);
+    createPin(planks[4].particles[2], abutR.particles[3]);
+    // Kereta DIPENTASKAN di tengah jembatan (bukan dikendarai dari tebing):
+    // dikendarai penuh, kereta menghantam dek dan jembatan runtuh sebelum
+    // sempat dibekukan — jadi tempatkan di tengah, beri sedikit laju saja.
+    const cart = createBox(620, CONFIG.groundY - 46, 90, 30, 'wood', 0);
+    const w1 = createWheel(575, CONFIG.groundY - 12, 14, true);
+    const w2 = createWheel(665, CONFIG.groundY - 12, 14, true);
+    createPin(cart.particles[3], w1.particles[0]);
+    createPin(cart.particles[2], w2.particles[0]);
+    Game.drive = 1;
+    for (let i = 0; i < 12; i++) physicsStep(CONFIG.step);
+    Game.drive = 0;
+  } else {
+    // play: adegan sandbox penuh — menara, kendaraan, ayunan, balon, ledakan
+    setupSandboxDemo(false);
+    const ball = createBall(220, CONFIG.groundY - 120, 16, 'stone');
+    const p = ball.particles[0];
+    p.px = p.x - 700 * CONFIG.step; p.py = p.y + 200 * CONFIG.step;
+    const bomb = createBomb(1010, 420);
+    bomb.data.fuse = 0.9;
+    Game.drive = 1;
+    for (let i = 0; i < 130; i++) physicsStep(CONFIG.step);
+    Game.drive = 0;
+  }
+  Game.frozen = true;
+  Game.score = 1240;
+  updateHUD();
+}
+
+/* ---------------- Loop utama ---------------- */
+let lastT = 0, acc = 0, fpsCount = 0, fpsTime = 0, fpsShown = 60;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const now = t || 0;
+  let dt = Math.min(0.1, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+  fpsCount++; fpsTime += dt;
+  if (fpsTime >= 0.5) { fpsShown = Math.round(fpsCount / fpsTime); fpsCount = 0; fpsTime = 0; $('stat-fps').textContent = fpsShown; }
+  Game.trauma = Math.max(0, Game.trauma - dt * 1.4);
+  if (!Game.frozen && !World.paused && Game.screen === 'play') {
+    // Fase bangun level tantangan: simulasi dibekukan supaya bagian yang
+    // diletakkan di udara (papan jembatan, bom) tidak jatuh sebelum MULAI.
+    const building = Game.mode === 'challenge' && Game.levelState && Game.levelState.phase === 'build';
+    if (!building) {
+      const inHitStop = Game.time < Game.hitStopUntil;
+      const simDt = inHitStop ? CONFIG.step * 0.12 : CONFIG.step * World.timeScale;
+      acc += dt;
+      let steps = 0;
+      while (acc >= CONFIG.step && steps < 5) {
+        physicsStep(simDt);
+        Game.time += CONFIG.step;
+        acc -= CONFIG.step;
+        steps++;
+      }
+      if (steps === 5) acc = 0;
+      Level.tick();
+    }
+  }
+  render(dt);
+}
+
+/* ---------------- Boot & wiring ---------------- */
+function wireUI() {
+  buildToolbar();
+  canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  $('tab-sandbox').addEventListener('click', () => {
+    Game.mode = 'sandbox'; Game.screen = 'play';
+    $('tab-sandbox').classList.add('active'); $('tab-challenge').classList.remove('active');
+    hideOverlays(); setupSandboxDemo(false); updateObjective(); updateHUD();
+  });
+  $('tab-challenge').addEventListener('click', () => {
+    $('tab-challenge').classList.add('active'); $('tab-sandbox').classList.remove('active');
+    showLevels();
+  });
+  $('btn-play-sandbox').addEventListener('click', () => {
+    AudioSys.ensure(); AudioSys.startMusic(); AudioSys.click();
+    Game.mode = 'sandbox'; Game.screen = 'play';
+    hideOverlays(); setupSandboxDemo(false); updateObjective();
+  });
+  $('btn-play-challenge').addEventListener('click', () => {
+    AudioSys.click();
+    $('tab-challenge').classList.add('active'); $('tab-sandbox').classList.remove('active');
+    showLevels();
+  });
+  $('btn-levels-back').addEventListener('click', () => {
+    Game.mode = 'sandbox'; Game.screen = 'play';
+    $('tab-sandbox').classList.add('active'); $('tab-challenge').classList.remove('active');
+    hideOverlays(); setupSandboxDemo(false); updateObjective();
+  });
+  $('btn-result-retry').addEventListener('click', () => { hideOverlays(); Level.load(Game.levelIndex); });
+  $('btn-result-next').addEventListener('click', () => { hideOverlays(); Level.load(Math.min(LEVELS.length - 1, Game.levelIndex + 1)); });
+  $('btn-result-levels').addEventListener('click', () => showLevels());
+  $('btn-undo').addEventListener('click', () => Game.undo());
+  $('btn-slowmo').addEventListener('click', toggleSlowmo);
+  $('btn-pause').addEventListener('click', togglePause);
+  $('btn-reset').addEventListener('click', resetScene);
+  $('btn-sound').addEventListener('click', () => { AudioSys.ensure(); AudioSys.setMuted(!AudioSys.muted); });
+  $('help').innerHTML = '<b>Cara main</b><br>Klik alat di kiri, lalu klik di arena.<br>Tali &amp; sendi: klik dua titik.<br>Meriam: seret untuk membidik.<br>A/D: mengemudi roda motor.<br>Spasi: jeda · R: ulangi';
+  window.addEventListener('resize', () => { /* canvas diskalakan CSS; dunia tetap 1280×720 */ });
+}
+
+function boot() {
+  loadProgress();
+  wireUI();
+  const params = new URLSearchParams(location.search);
+  const shot = params.get('shot');
+  const seed = parseInt(params.get('seed') || '1', 10);
+  if (shot) {
+    Game.shotMode = shot;
+    Game.screen = 'play';
+    hideOverlays();
+    $('objective').style.display = 'none';
+    $('help').style.display = 'none';
+    stageShot(shot);
+    render(0.016);
+    return;
+  }
+  Game.screen = 'menu';
+  World.reset();
+  setupSandboxDemo(false);
+  updateObjective();
+  updateHUD();
+  window.__DBG = { World, Game, Level, LEVELS, createBox, createBall, createWheel, createPin, createRope, physicsStep };
+  requestAnimationFrame(frame);
+}
+
+boot();
+</script>
+</body>
+</html>
